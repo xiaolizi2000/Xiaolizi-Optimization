@@ -1,0 +1,10 @@
+pluginManagement {
+    repositories {
+        // NeoForge / NeoForm 构件只在官方 maven 上，必须放在第一位
+        maven { url = uri('https://maven.neoforged.net/releases') }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'optimizecore'

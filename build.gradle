@@ -1,0 +1,77 @@
+plugins {
+    id 'java'
+    // ModDevGradle 2.x：NeoForge 官方推荐的现代化构建插件（替代旧 NeoGradle / ForgeGradle）
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+group = project.property('mod_group')
+version = project.property('mod_version')
+
+base {
+    archivesName = project.property('mod_id')
+}
+
+// 26.3 需要 JDK 25（NeoForge 26.3 的运行时基线）
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(Integer.parseInt(project.property('java_version')))
+}
+
+repositories {
+    mavenCentral()
+}
+
+neoForge {
+    version = project.property('neoforge_version')
+
+    // 开发期运行配置：./gradlew runClient / runServer
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+        }
+    }
+
+    // 声明本模组由哪个 sourceSet 编译，名字必须与 modId 一致
+    mods {
+        optimizecore {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+// 把 gradle.properties 里的版本号写进 neoforge.mods.toml
+processResources {
+    def expandProps = [
+            mod_id                : project.property('mod_id'),
+            mod_name              : project.property('mod_name'),
+            mod_version           : project.property('mod_version'),
+            mod_authors           : project.property('mod_authors'),
+            mod_license           : project.property('mod_license'),
+            minecraft_version     : project.property('minecraft_version'),
+            neoforge_loader_range : project.property('neoforge_loader_range'),
+            minecraft_range       : project.property('minecraft_range')
+    ]
+    inputs.properties(expandProps)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand(expandProps)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = Integer.parseInt(project.property('java_version'))
+}
+
+// 产物在 build/libs/optimizecore-<version>.jar
+jar {
+    manifest {
+        attributes([
+                'Specification-Title'     : project.property('mod_id'),
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.property('mod_name'),
+                'Implementation-Version'  : project.version
+        ])
+    }
+}

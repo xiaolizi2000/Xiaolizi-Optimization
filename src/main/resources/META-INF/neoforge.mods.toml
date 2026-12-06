@@ -1,0 +1,31 @@
+modLoader = "javafml"
+loaderVersion = "*"
+license = "${mod_license}"
+issueTrackerURL = "https://github.com/xiaolizi2000/Xiaolizi-Optimization/issues"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
+authors = "${mod_authors}"
+description = '''
+OptimizeCore —— 面向 Minecraft ${minecraft_version} / NeoForge 的轻量综合优化模组。
+包含：掉落物智能合并、远处生物 AI 降频、客户端粒子上限。全部功能可在 config/optimizecore.json 中开关。
+'''
+
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "${neoforge_loader_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[mixins]]
+config = "optimizecore.mixins.json"
