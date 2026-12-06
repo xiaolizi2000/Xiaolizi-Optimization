@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:glass_bottle",
+    "minecraft:sugar"
+  ],
+  "result": {
+    "id": "xiaolizicompanion:hydration_potion_short",
+    "count": 1
+  }
+}

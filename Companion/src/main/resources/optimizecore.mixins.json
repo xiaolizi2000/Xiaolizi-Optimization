@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.optimizecore.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "MobAiThrottleMixin"
+  ],
+  "client": [
+    "LevelRendererEntityCullMixin",
+    "ParticleEngineMixin",
+    "NoHurtFlashMixin",
+    "NoHurtBlinkMixin",
+    "TitleGlassButtonMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -1,0 +1,57 @@
+[
+  {
+    "section": "XIAOLIZI'S LAUNCHER",
+    "disciplines": [
+      {
+        "discipline": "启动器",
+        "titles": [
+          { "title": "项目发起 / 设计 / 开发", "names": ["Xiaolizi"] },
+          { "title": "界面与动效", "names": ["Xiaolizi"] },
+          { "title": "下载与版本管理", "names": ["Xiaolizi"] },
+          { "title": "性能优化（Original Engine）", "names": ["Xiaolizi"] }
+        ]
+      },
+      {
+        "discipline": "游戏内伴侣 ， Xiaolizi's Companion",
+        "titles": [
+          { "title": "模组开发", "names": ["Xiaolizi"] },
+          { "title": "HUD 与面板设计", "names": ["Xiaolizi"] },
+          { "title": "末影之眼定位算法", "names": ["Xiaolizi"] },
+          { "title": "双致谢与中文名单", "names": ["Xiaolizi"] }
+        ]
+      }
+    ]
+  },
+  {
+    "section": "特别感谢",
+    "disciplines": [
+      {
+        "discipline": "社区与工具",
+        "titles": [
+          { "title": "Minecraft", "names": ["Mojang Studios"] },
+          { "title": "模组加载器", "names": ["NeoForge 团队"] },
+          { "title": "构建与反编译工具", "names": ["Gradle", "Fabric Loom", "Vineflower"] },
+          { "title": "灵感来源", "names": ["HMCL", "PCL2", "Prism Launcher"] }
+        ]
+      },
+      {
+        "discipline": "资源包",
+        "titles": [
+          { "title": "Xiaolizi's Resource Pack", "names": ["Xiaolizi Studios"] },
+          { "title": "中文终末之诗", "names": ["Xiaolizi Studios"] }
+        ]
+      }
+    ]
+  },
+  {
+    "section": "写在最后",
+    "disciplines": [
+      {
+        "discipline": "给玩家",
+        "titles": [
+          { "title": "谢谢你愿意用它启动世界", "names": ["—— Xiaolizi"] }
+        ]
+      }
+    ]
+  }
+]

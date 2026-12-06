@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:glass_bottle",
+    "minecraft:sugar",
+    "minecraft:dried_kelp_block"
+  ],
+  "result": {
+    "id": "xiaolizicompanion:hydration_potion_long",
+    "count": 1
+  }
+}

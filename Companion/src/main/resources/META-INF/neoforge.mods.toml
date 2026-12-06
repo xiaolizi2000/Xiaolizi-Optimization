@@ -1,0 +1,41 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All Rights Reserved"
+issueTrackerURL = "https://github.com/xiaolizi/launcher/issues"
+
+[[mods]]
+modId = "xiaolizicompanion"
+version="1.4.1"
+displayName = "Xiaolizi's Companion"
+authors = "Xiaolizi"
+displayURL = "https://github.com/xiaolizi/launcher"
+logoFile = "xiaolizi_companion.png"
+description = '''
+Xiaolizi's Launcher 的游戏内伴侣。
+
+主菜单左下角会挂上启动器徽章，鼠标悬停能看到这次的启动器版本、游戏版本和累计游玩时长；
+按 F9 打开启动器信息面板（模糊玻璃卡片），/xl 命令可以在聊天栏里查看同一份数据。
+
+数据全部来自本机启动器档案（launcher.properties 与 ~/.xiaolizi/play-stats.properties），
+不联网、不上传、不写存档。
+'''
+
+[[dependencies.xiaolizicompanion]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[26.3.0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.xiaolizicompanion]]
+modId = "neoforge"
+mandatory = true
+versionRange = "[26.3.0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+
+
+[[mixins]]
+config = "optimizecore.mixins.json"
+

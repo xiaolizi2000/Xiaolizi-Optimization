@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "misc",
+  "cookingtime": 600,
+  "experience": 0.1,
+  "ingredient": "xiaolizicompanion:river_water_bottle",
+  "result": {
+    "id": "xiaolizicompanion:boiled_water_bottle",
+    "count": 1
+  }
+}
