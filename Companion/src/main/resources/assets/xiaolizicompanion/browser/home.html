@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小栗子浏览器</title>
+<style>
+  :root {
+    --green: #7ee2a8;
+    --green-deep: #1f9d61;
+    --ink: #10201a;
+    --paper: rgba(255, 255, 255, 0.9);
+    --line: rgba(255, 255, 255, 0.42);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    font-family: "MiSans", "HarmonyOS Sans SC", "Noto Sans SC", "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: #183327;
+  }
+
+  .scene {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .scene svg {
+    position: absolute;
+    inset: -3%;
+    width: 106%;
+    height: 106%;
+    transform: scale(1.02);
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+
+  @keyframes drift {
+    from { transform: scale(1.02) translate3d(-0.4%, -0.2%, 0); }
+    to   { transform: scale(1.06) translate3d(0.6%, 0.4%, 0); }
+  }
+
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background:
+      radial-gradient(120% 88% at 50% 32%, rgba(8, 30, 22, 0.02) 0%, rgba(4, 18, 13, 0.20) 52%, rgba(2, 10, 8, 0.55) 100%),
+      linear-gradient(180deg, rgba(7, 27, 20, 0.30) 0%, rgba(7, 25, 19, 0.02) 35%, rgba(3, 14, 10, 0.40) 100%);
+    pointer-events: none;
+  }
+
+  .grain {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    opacity: .16;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");
+    mix-blend-mode: soft-light;
+  }
+
+  header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    height: 78px;
+    padding: 22px 38px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #f2fff8;
+    text-shadow: 0 1px 10px rgba(3, 17, 12, .24);
+  }
+
+  .mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: linear-gradient(145deg, #a6f5c7, #2db977 72%);
+    box-shadow: 0 8px 22px rgba(6, 43, 28, .28), inset 0 1px 0 rgba(255,255,255,.55);
+    display: grid;
+    place-items: center;
+    color: #0b4d31;
+    font-weight: 800;
+    font-size: 17px;
+  }
+
+  .brand-text { display: flex; flex-direction: column; gap: 3px; }
+  .brand-text b { font-size: 15px; letter-spacing: .06em; font-weight: 650; }
+  .brand-text span { font-size: 10px; letter-spacing: .16em; opacity: .68; text-transform: uppercase; }
+
+  .top-right { display: flex; align-items: center; gap: 16px; color: rgba(240, 255, 247, .86); }
+
+  .clock {
+    text-align: right;
+    line-height: 1.15;
+    text-shadow: 0 1px 10px rgba(3, 17, 12, .24);
+    font-variant-numeric: tabular-nums;
+  }
+  .clock .date { font-size: 11px; letter-spacing: .08em; opacity: .7; }
+  .clock .time { font-size: 20px; font-weight: 600; }
+
+  .bing-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.32);
+    background: rgba(255,255,255,.14);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 700;
+    backdrop-filter: blur(12px);
+    transition: .22s ease;
+  }
+  .bing-btn:hover { background: rgba(255,255,255,.24); transform: translateY(-1px); }
+
+  main {
+    position: relative;
+    z-index: 6;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 42px;
+  }
+
+  .hero {
+    width: min(760px, 82vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: rise .8s cubic-bezier(.2,.75,.2,1) both;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .wordmark {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    color: #f4fff9;
+    text-shadow: 0 3px 26px rgba(2, 19, 12, .38);
+    margin-bottom: 10px;
+  }
+  .wordmark h1 {
+    margin: 0;
+    font-size: clamp(48px, 6.2vw, 76px);
+    font-weight: 720;
+    letter-spacing: .02em;
+    line-height: 1;
+  }
+  .wordmark em {
+    font-style: normal;
+    font-size: 12px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    opacity: .7;
+    padding-bottom: 7px;
+  }
+
+  .tagline {
+    color: rgba(238, 255, 246, .78);
+    font-size: 13px;
+    letter-spacing: .12em;
+    margin: 0 0 34px;
+    text-shadow: 0 1px 10px rgba(3, 17, 12, .28);
+  }
+
+  .search-wrap { width: 100%; }
+
+  .search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 58px;
+    padding: 0 8px 0 22px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .94);
+    border: 1px solid rgba(255,255,255,.66);
+    box-shadow:
+      0 22px 60px rgba(2, 22, 14, .30),
+      0 2px 0 rgba(255,255,255,.55) inset,
+      0 0 0 1px rgba(10, 60, 38, .06);
+    backdrop-filter: blur(22px) saturate(1.2);
+    transition: box-shadow .25s ease, transform .25s ease, background .25s ease;
+  }
+  .search:focus-within {
+    background: rgba(255,255,255,.98);
+    transform: translateY(-1px);
+    box-shadow:
+      0 26px 70px rgba(2, 22, 14, .34),
+      0 0 0 4px rgba(126, 226, 168, .22),
+      0 0 0 1px rgba(45, 185, 119, .42);
+  }
+
+  .search svg { flex: 0 0 auto; color: #6b8378; }
+
+  #q {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    padding: 0 14px;
+    font: 500 16px/1 inherit;
+    color: #163126;
+    caret-color: #1f9d61;
+  }
+  #q::placeholder { color: #8aa196; font-weight: 400; }
+
+  .go {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #3ecb84, #198a56);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(15, 104, 64, .28);
+    transition: transform .2s ease, filter .2s ease;
+  }
+  .go:hover { transform: scale(1.04); filter: brightness(1.06); }
+  .go:active { transform: scale(.97); }
+
+  .hints {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 20px;
+    color: rgba(238, 255, 246, .78);
+    font-size: 11px;
+  }
+  .hints span { display: inline-flex; align-items: center; gap: 5px; }
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,.34);
+    background: rgba(255,255,255,.12);
+    color: #f2fff8;
+    font: 600 10px/1 inherit;
+    letter-spacing: .02em;
+    backdrop-filter: blur(8px);
+  }
+
+  .quick {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 34px;
+    width: min(660px, 84vw);
+  }
+  .quick a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.24);
+    background: rgba(10, 34, 24, .24);
+    color: rgba(241, 255, 248, .86);
+    text-decoration: none;
+    font-size: 12px;
+    letter-spacing: .02em;
+    backdrop-filter: blur(14px);
+    transition: .2s ease;
+  }
+  .quick a:hover {
+    background: rgba(255,255,255,.18);
+    border-color: rgba(255,255,255,.42);
+    transform: translateY(-2px);
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px rgba(126,226,168,.65); }
+
+  footer {
+    position: fixed;
+    left: 38px;
+    right: 38px;
+    bottom: 24px;
+    z-index: 9;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    color: rgba(231, 250, 240, .56);
+    font-size: 10px;
+    letter-spacing: .08em;
+    pointer-events: none;
+  }
+  footer .caption { display: flex; align-items: center; gap: 9px; }
+  footer .caption i { width: 18px; height: 1px; background: rgba(126,226,168,.55); display: inline-block; }
+  footer .tip { text-align: right; line-height: 1.7; }
+
+  @media (max-width: 820px) {
+    header { padding: 16px 20px; }
+    .brand-text span, .clock .date { display: none; }
+    .hero { width: 88vw; }
+    .wordmark h1 { font-size: 46px; }
+    .quick { gap: 7px; margin-top: 24px; }
+    footer { left: 20px; right: 20px; bottom: 16px; }
+    footer .tip { display: none; }
+  }
+  @media (max-height: 560px) {
+    .tagline { margin-bottom: 20px; }
+    .quick { margin-top: 18px; }
+    footer { display: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="scene" aria-hidden="true">
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#a9d8c2"/>
+          <stop offset="34%" stop-color="#74b79d"/>
+          <stop offset="64%" stop-color="#3e7d63"/>
+          <stop offset="100%" stop-color="#17392d"/>
+        </linearGradient>
+        <linearGradient id="sunHaze" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fff3c4" stop-opacity=".82"/>
+          <stop offset="55%" stop-color="#ffe8a0" stop-opacity=".22"/>
+          <stop offset="100%" stop-color="#ffe6a0" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="far" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#2b6050" stop-opacity=".72"/>
+          <stop offset="100%" stop-color="#123428" stop-opacity=".9"/>
+        </linearGradient>
+        <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1b4b3a"/>
+          <stop offset="100%" stop-color="#0b261c"/>
+        </linearGradient>
+        <linearGradient id="near" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0d2a20"/>
+          <stop offset="100%" stop-color="#03110c"/>
+        </linearGradient>
+        <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#f3fff8" stop-opacity=".9"/>
+          <stop offset="100%" stop-color="#b8dfcd" stop-opacity=".28"/>
+        </linearGradient>
+        <filter id="soft"><feGaussianBlur stdDeviation="14"/></filter>
+      </defs>
+
+      <rect width="1600" height="900" fill="url(#sky)"/>
+      <ellipse cx="1130" cy="245" rx="410" ry="270" fill="url(#sunHaze)"/>
+      <circle cx="1130" cy="246" r="62" fill="#fff4c9" opacity=".62" filter="url(#soft)"/>
+
+      <g opacity=".55" fill="#dff7e9">
+        <ellipse cx="380" cy="185" rx="155" ry="30"/>
+        <ellipse cx="470" cy="168" rx="105" ry="22"/>
+        <ellipse cx="820" cy="128" rx="125" ry="23" opacity=".7"/>
+      </g>
+
+      <path d="M0 512 L140 420 L238 462 L355 365 L470 462 L586 408 L708 500 L820 430 L945 520 L1068 452 L1190 530 L1320 455 L1450 520 L1600 470 L1600 900 L0 900 Z"
+            fill="url(#far)" opacity=".88"/>
+      <path d="M340 370 L355 365 L372 378 L382 402 L360 388 L348 396 Z" fill="url(#snow)" opacity=".75"/>
+      <path d="M690 440 L708 500 L672 470 L650 488 Z" fill="url(#snow)" opacity=".22"/>
+
+      <path d="M0 620 L120 548 L248 604 L390 512 L520 610 L650 552 L790 638 L938 556 L1084 640 L1220 568 L1376 650 L1500 596 L1600 632 L1600 900 L0 900 Z"
+            fill="url(#mid)"/>
+      <path d="M362 536 L390 512 L421 540 L398 556 L380 542 Z" fill="url(#snow)" opacity=".68"/>
+      <path d="M758 606 L790 638 L744 620 L724 634 Z" fill="url(#snow)" opacity=".24"/>
+
+      <g opacity=".9">
+        <path d="M58 604 C120 570 166 586 214 560 C184 602 146 612 108 640 C154 626 186 626 220 610 C180 650 138 662 96 686 C154 674 188 670 226 654 L226 900 L58 900 Z" fill="#102f24" opacity=".38"/>
+        <path d="M1438 592 C1488 560 1532 578 1580 548 C1548 596 1508 610 1478 638 C1522 626 1552 630 1584 612 L1600 900 L1438 900 Z" fill="#102f24" opacity=".34"/>
+      </g>
+
+      <path d="M0 760 C140 690 260 726 398 672 C522 622 642 716 786 678 C932 640 1044 706 1176 664 C1324 618 1460 704 1600 674 L1600 900 L0 900 Z"
+            fill="url(#near)" opacity=".96"/>
+
+      <g opacity=".18" fill="#d9f9e8">
+        <path d="M0 704 C180 660 300 690 460 644 C610 600 750 668 900 632 C1050 598 1170 660 1320 626 C1450 596 1540 640 1600 620 L1600 900 L0 900 Z"/>
+      </g>
+
+      <g fill="#fff" opacity=".35">
+        <circle cx="250" cy="718" r="1.8"/><circle cx="292" cy="742" r="1.2"/><circle cx="1088" cy="706" r="1.6"/>
+        <circle cx="1138" cy="736" r="1.1"/><circle cx="1420" cy="690" r="1.4"/><circle cx="620" cy="770" r="1.2"/>
+      </g>
+    </svg>
+  </div>
+  <div class="veil"></div>
+  <div class="grain"></div>
+
+  <header>
+    <div class="brand">
+      <div class="mark">栗</div>
+      <div class="brand-text">
+        <b>小栗子浏览器</b>
+        <span>Xiaolizi Browser</span>
+      </div>
+    </div>
+    <div class="top-right">
+      <div class="clock">
+        <div class="date" id="date">2026年12月12日 · 星期六</div>
+        <div class="time" id="time">00:00:00</div>
+      </div>
+      <a class="bing-btn" href="https://www.bing.com/" title="打开 Bing">b</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wordmark">
+        <h1>小栗子</h1>
+        <em>search the world</em>
+      </div>
+      <p class="tagline">在方块之间，也能好好上网</p>
+
+      <div class="search-wrap">
+        <form class="search" id="searchForm" action="https://www.bing.com/search" method="get" autocomplete="off">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.4" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M15.7 15.7L21 21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <input id="q" name="q" type="text" enterkeyhint="search" spellcheck="false" placeholder="搜索网页、视频、图片，或直接输入网址">
+          <button class="go" type="submit" aria-label="搜索">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <div class="hints">
+        <span><kbd>Enter</kbd> 搜索</span>
+        <span><kbd>Ctrl</kbd><kbd>K</kbd> 聚焦搜索框</span>
+        <span><kbd>F5</kbd> 刷新</span>
+      </div>
+
+      <nav class="quick" aria-label="常用网站">
+        <a href="https://minecraft.wiki/" target="_self"><i class="dot"></i>Minecraft Wiki</a>
+        <a href="https://modrinth.com/" target="_self"><i class="dot"></i>Modrinth</a>
+        <a href="https://www.bilibili.com/" target="_self"><i class="dot"></i>哔哩哔哩</a>
+        <a href="https://github.com/xiaolizi2000/Xiaolizi-Optimization" target="_self"><i class="dot"></i>GitHub</a>
+        <a href="https://www.youtube.com/" target="_self"><i class="dot"></i>YouTube</a>
+      </nav>
+    </section>
+  </main>
+
+  <footer>
+    <div class="caption"><i></i><span>每日一景 · 雪岭晨光</span></div>
+    <div class="tip">
+      <div>输入即搜索，Enter 直达 Bing</div>
+      <div>浏览器内核由本机 Edge / Chrome 提供</div>
+    </div>
+  </footer>
+
+<script>
+  (function () {
+    const form = document.getElementById('searchForm');
+    const input = document.getElementById('q');
+
+    function go() {
+      const q = input.value.trim();
+      if (!q) {
+        location.href = 'https://www.bing.com/';
+        return;
+      }
+      // 看起来像网址就询问是否直接打开；其余一律交给 Bing。
+      if (/^(https?:\/\/|www\.)/i.test(q) || /^[\w-]+(\.[\w-]+)+([/?#].*)?$/.test(q)) {
+        location.href = /^https?:\/\//i.test(q) ? q : 'https://' + q;
+        return;
+      }
+      location.href = 'https://www.bing.com/search?q=' + encodeURIComponent(q);
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      go();
+    });
+
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        input.value = '';
+      }
+    });
+
+    window.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        input.focus();
+        input.select();
+      } else if (e.key === '/' && document.activeElement !== input) {
+        e.preventDefault();
+        input.focus();
+      }
+    });
+
+    const week = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+    const dateEl = document.getElementById('date');
+    const timeEl = document.getElementById('time');
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function tick() {
+      const d = new Date();
+      dateEl.textContent = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 · ' + week[d.getDay()];
+      timeEl.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    }
+    tick();
+    setInterval(tick, 1000);
+    setTimeout(function () { input.focus(); }, 80);
+  })();
+</script>
+</body>
+</html>

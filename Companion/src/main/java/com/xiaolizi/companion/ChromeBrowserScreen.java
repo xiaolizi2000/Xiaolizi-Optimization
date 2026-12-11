@@ -13,6 +13,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,6 +33,8 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
     private static final int PAGE_TOP = TAB_H + TOOL_H + 8;
     private static final int CLOSE_W = 12;
     private static final int TAB_W = 132;
+    private static final String HOME_ALIAS = "xiaolizi://home";
+    private static final String START_RESOURCE = "/assets/xiaolizicompanion/browser/start.html";
 
     private final Screen parent;
     private boolean guideActive = true;
@@ -64,6 +70,7 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
     private int[] guideTabRect = new int[4];
     private int[] plusRect = new int[4];
     private int[] backRect = new int[4];
+    private int[] homeRect = new int[4];
     private int[] fwdRect = new int[4];
     private int[] reloadRect = new int[4];
     private int[] starRect = new int[4];
@@ -92,14 +99,38 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
         this.addressEdit = address;
         if (debugUrl != null) {
             this.guideActive = false;
-            this.address = debugUrl;
-            this.addressEdit = debugUrl;
+            this.address = prettyUrl(debugUrl);
+            this.addressEdit = this.address;
             this.pendingUrl = debugUrl;
         }
     }
 
     public static void open(Screen parent) {
-        openWeb(parent, "https://www.bing.com/");
+        openWeb(parent, startPageUrl());
+    }
+
+    /** 把 jar 里的简洁起始页释放到 config，用户输入统一走 Bing 搜索。 */
+    private static String startPageUrl() {
+        try {
+            Path base = Minecraft.getInstance().gameDirectory.toPath()
+                    .resolve("config").resolve("xiaolizi-browser");
+            Files.createDirectories(base);
+            Path html = base.resolve("start.html");
+            try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(START_RESOURCE)) {
+                if (in != null) Files.copy(in, html, StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (Files.exists(html)) return html.toUri().toString();
+        } catch (Throwable ignored) {
+        }
+        return "https://cn.bing.com/";
+    }
+
+    private static boolean isStartPage(String url) {
+        return url != null && url.startsWith("file:") && url.replace('\\', '/').endsWith("/start.html");
+    }
+
+    private static String prettyUrl(String url) {
+        return isStartPage(url) ? HOME_ALIAS : url;
     }
 
     /** 直接带着网址开浏览器；指南仍是顶部的第一个标签，随时能切回去。 */
@@ -143,7 +174,7 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
             });
         }
         if (!guideActive && tab != null) {
-            if (!editingAddress) address = tab.url() == null ? "" : tab.url();
+            if (!editingAddress) address = prettyUrl(tab.url() == null ? "" : tab.url());
             if (!glassReady()) return;
             NativeImage frame = tab.takeFrame();
             if (frame != null) {
@@ -275,14 +306,16 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
         int ty = TAB_H + 3;
         int th = TOOL_H - 6;
         int bx = 6;
-        backRect = new int[]{bx, ty, 24, th};
-        fwdRect = new int[]{bx + 26, ty, 24, th};
-        reloadRect = new int[]{bx + 52, ty, 24, th};
+        homeRect = new int[]{bx, ty, 24, th};
+        backRect = new int[]{bx + 26, ty, 24, th};
+        fwdRect = new int[]{bx + 52, ty, 24, th};
+        reloadRect = new int[]{bx + 78, ty, 24, th};
+        drawTool(g, homeRect, "⌂", mouseX, mouseY, accent);
         drawTool(g, backRect, "←", mouseX, mouseY, accent);
         drawTool(g, fwdRect, "→", mouseX, mouseY, accent);
         drawTool(g, reloadRect, "⟳", mouseX, mouseY, accent);
 
-        int addrX = bx + 80;
+        int addrX = bx + 108;
         int addrW = Math.max(60, width - addrX - 96);
         addressRect = new int[]{addrX, ty, addrW, th};
         Paint.roundRect(g, addrX, ty, addrW, th, 7,
@@ -351,16 +384,17 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
     private void navigate() {
         String raw = addressEdit == null ? "" : addressEdit.trim();
         if (raw.isEmpty()) return;
-        if (raw.startsWith("xiaolizi://")) {
+        if (raw.equals("xiaolizi://guide")) {
             guideActive = true;
             editingAddress = false;
             address = "xiaolizi://guide";
             CdpBrowser.activate(null);
             return;
         }
+        if (raw.equals(HOME_ALIAS) || raw.equals("xiaolizi://start")) raw = startPageUrl();
         String url = normalize(raw);
         editingAddress = false;
-        address = url;
+        address = prettyUrl(url);
         if (!CdpBrowser.ready()) {
             pendingUrl = url;
             guideActive = false;
@@ -440,6 +474,7 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
                 }
                 return true;
             }
+            if (inside(homeRect, mx, my)) { goHome(); return true; }
             if (inside(backRect, mx, my)) { if (!guideActive && tab != null) tab.back(); return true; }
             if (inside(fwdRect, mx, my)) { if (!guideActive && tab != null) tab.forward(); return true; }
             if (inside(reloadRect, mx, my)) { if (!guideActive && tab != null) tab.reload(); return true; }
@@ -478,6 +513,14 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
             }
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    private void goHome() {
+        editingAddress = false;
+        editingSearch = false;
+        address = HOME_ALIAS;
+        addressEdit = HOME_ALIAS;
+        navigate();
     }
 
     private void switchGuide() {

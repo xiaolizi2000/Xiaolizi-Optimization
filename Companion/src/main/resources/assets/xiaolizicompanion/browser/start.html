@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小栗子起始页</title>
+<style>
+:root{
+  --ink:#17211d;
+  --muted:#6b7a73;
+  --line:rgba(23,33,29,.10);
+  --green:#1f8a62;
+  --green-deep:#126447;
+  --card:rgba(255,255,255,.78);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  color:var(--ink);
+  font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  background:
+    radial-gradient(900px 520px at 12% -4%, rgba(174,232,205,.72), transparent 62%),
+    radial-gradient(820px 520px at 92% 8%, rgba(198,222,246,.78), transparent 60%),
+    radial-gradient(900px 620px at 50% 112%, rgba(232,243,209,.66), transparent 66%),
+    #f5f8f6;
+  overflow:hidden;
+}
+body:before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.28) 1px,transparent 1px);
+  background-size:44px 44px;
+  mask-image:linear-gradient(to bottom,rgba(0,0,0,.55),transparent 78%);
+}
+.top{
+  position:fixed;
+  top:0;left:0;right:0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:22px 28px;
+  font-size:13px;
+  color:var(--muted);
+  z-index:2;
+}
+.brand{
+  display:flex;align-items:center;gap:9px;
+  color:var(--ink);
+  font-weight:650;
+  letter-spacing:.04em;
+}
+.mark{
+  width:22px;height:22px;
+  border-radius:7px;
+  background:linear-gradient(145deg,#72d6a8,#1f8a62);
+  box-shadow:0 6px 16px rgba(31,138,98,.24);
+  position:relative;
+}
+.mark:after{
+  content:"";
+  position:absolute;inset:6px;
+  border-radius:4px;
+  background:rgba(255,255,255,.72);
+}
+#clock{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.wrap{
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:40px 24px 64px;
+  transform:translateY(-10px);
+}
+.hero{text-align:center;margin-bottom:26px}
+.hero h1{
+  margin:0;
+  font-size:46px;
+  line-height:1.08;
+  letter-spacing:-.035em;
+  font-weight:720;
+  color:#143428;
+  text-shadow:0 1px 0 rgba(255,255,255,.7);
+}
+.hero h1 span{color:var(--green-deep)}
+.hero p{
+  margin:11px 0 0;
+  font-size:14px;
+  color:var(--muted);
+  letter-spacing:.08em;
+}
+.search{
+  width:min(690px,88vw);
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:8px 8px 8px 24px;
+  background:var(--card);
+  border:1px solid rgba(255,255,255,.78);
+  border-radius:999px;
+  box-shadow:0 22px 60px rgba(23,58,44,.14),0 4px 12px rgba(23,58,44,.06);
+  backdrop-filter:blur(18px) saturate(1.2);
+  transition:box-shadow .18s ease,border-color .18s ease,transform .18s ease;
+}
+.search:focus-within{
+  border-color:rgba(31,138,98,.45);
+  box-shadow:0 26px 68px rgba(23,58,44,.18),0 0 0 4px rgba(31,138,98,.10);
+  transform:translateY(-1px);
+}
+.search svg{flex:0 0 auto;color:#64776e;margin-left:2px}
+input{
+  flex:1;
+  min-width:0;
+  height:44px;
+  border:0;
+  outline:0;
+  background:transparent;
+  color:var(--ink);
+  font:400 18px/44px inherit;
+  letter-spacing:.01em;
+}
+input::placeholder{color:#93a29a}
+button{
+  flex:0 0 auto;
+  width:46px;height:46px;
+  border:0;
+  border-radius:50%;
+  cursor:pointer;
+  color:#fff;
+  background:linear-gradient(145deg,#2ea474,#176f4c);
+  box-shadow:0 8px 18px rgba(31,138,98,.28);
+  display:grid;
+  place-items:center;
+  transition:transform .15s ease,box-shadow .15s ease;
+}
+button:hover{transform:scale(1.045);box-shadow:0 10px 22px rgba(31,138,98,.36)}
+button:active{transform:scale(.98)}
+.chips{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:9px;
+  margin-top:20px;
+  width:min(690px,88vw);
+}
+.chips a{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:8px 13px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.72);
+  background:rgba(255,255,255,.54);
+  color:#43554c;
+  font-size:12.5px;
+  text-decoration:none;
+  box-shadow:0 4px 14px rgba(23,58,44,.05);
+  transition:background .15s ease,color .15s ease,transform .15s ease;
+}
+.chips a:hover{background:#fff;color:var(--green-deep);transform:translateY(-1px)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);opacity:.82}
+.foot{
+  position:fixed;
+  left:0;right:0;bottom:0;
+  display:flex;
+  justify-content:center;
+  padding:18px;
+  color:#84928b;
+  font-size:11.5px;
+  letter-spacing:.05em;
+}
+@media (max-width:620px){
+  .hero h1{font-size:36px}
+  .top{padding:18px}
+  .search{padding-left:18px}
+  input{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><span class="mark"></span><span>XIAOLIZI START</span></div>
+  <div id="clock"></div>
+</div>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>小栗子<span>·</span>搜索</h1>
+    <p>SEARCH THE WORLD WITH BING</p>
+  </section>
+
+  <form class="search" action="https://cn.bing.com/search" method="get" target="_self" autocomplete="off">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="10.8" cy="10.8" r="6.6" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M15.8 15.8 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <input id="q" name="q" type="search" placeholder="在 Bing 上搜索，回车直达" autofocus>
+    <button type="submit" aria-label="搜索">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M5 12h12M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </form>
+
+  <div class="chips">
+    <a href="https://minecraft.wiki/" target="_self"><span class="dot"></span>Minecraft Wiki</a>
+    <a href="https://modrinth.com/" target="_self"><span class="dot"></span>Modrinth</a>
+    <a href="https://github.com/xiaolizi2000/Xiaolizi-Optimization" target="_self"><span class="dot"></span>GitHub</a>
+    <a href="https://www.bilibili.com/" target="_self"><span class="dot"></span>哔哩哔哩</a>
+  </div>
+</main>
+
+<div class="foot">Xiaolizi's Companion · 26.3 NeoForge</div>
+
+<script>
+(function () {
+  const clock = document.getElementById('clock');
+  const input = document.getElementById('q');
+  function tick() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    clock.textContent = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+      '  ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+  tick();
+  setInterval(tick, 1000);
+  input.focus();
+})();
+</script>
+</body>
+</html>
