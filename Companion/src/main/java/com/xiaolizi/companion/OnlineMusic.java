@@ -137,29 +137,29 @@ public final class OnlineMusic {
         List<Song> out = new ArrayList<>();
         Map<String, Boolean> seen = new LinkedHashMap<>();
 
-        IOException gequkeError = null;
+        IOException neteaseError = null;
         try {
-            for (Song s : searchGequke(kw, cap)) {
+            for (Song s : searchNetease(kw, cap)) {
                 String key = matchKey(s.name(), s.artist());
                 if (seen.putIfAbsent(key, Boolean.TRUE) == null) out.add(s);
             }
         } catch (IOException e) {
-            gequkeError = e;
+            neteaseError = e;
         }
 
         if (out.size() < cap) {
             try {
-                for (Song s : searchNetease(kw, Math.min(24, cap))) {
+                for (Song s : searchGequke(kw, cap - out.size())) {
                     String key = matchKey(s.name(), s.artist());
                     if (seen.putIfAbsent(key, Boolean.TRUE) == null) out.add(s);
                     if (out.size() >= cap) break;
                 }
             } catch (IOException ignored) {
-                // 网易云只是补充源，挂了不影响歌曲客已经拿到的结果。
+                // 歌曲客只是补充源，挂了不影响网易云已经拿到的结果。
             }
         }
 
-        if (out.isEmpty() && gequkeError != null) throw gequkeError;
+        if (out.isEmpty() && neteaseError != null) throw neteaseError;
         return out.size() > cap ? new ArrayList<>(out.subList(0, cap)) : out;
     }
 
@@ -250,12 +250,36 @@ public final class OnlineMusic {
     /**
      * 把网易云 id 换成能直接喂给播放器的 mp3 地址。
      *
-     * <p>走的是“外链试听”接口：先 302 到 CDN，跟过去以后检查是不是真的音频。
-     * 不是音频（版权受限、需要付费）就抛 {@link IOException}。</p>
+     * <p>先走公开外链试听；如果用户粘贴了 MUSIC_U，再试一次登录态播放接口，
+     * 这样会员曲目也能拿到自己的可播地址。两条路都拿不到才抛异常。</p>
      */
     public static String resolve(long id) throws IOException {
         String outer = "https://music.163.com/song/media/outer/url?id=" + id + ".mp3";
-        HttpURLConnection c = follow(outer, NETEASE_REFERER, true);
+        IOException first = null;
+        try {
+            return probeAudio(outer);
+        } catch (IOException e) {
+            first = e;
+        }
+        if (!CompanionConfig.neteaseCookie().isEmpty()) {
+            try {
+                String body = get("https://music.163.com/api/song/enhance/player/url?ids=[" + id + "]&br=320000",
+                        NETEASE_REFERER, true);
+                JsonObject root = json(body);
+                JsonArray data = arr(root, "data");
+                if (data != null && !data.isEmpty() && data.get(0).isJsonObject()) {
+                    String url = str(data.get(0).getAsJsonObject(), "url");
+                    if (!nz(url).trim().isEmpty()) return probeAudio(url.trim());
+                }
+            } catch (IOException ignored) {
+                // 登录态接口失败就保留公开试听的错误，交给上层换源
+            }
+        }
+        throw first == null ? new IOException("该曲目无公开试听") : first;
+    }
+
+    private static String probeAudio(String start) throws IOException {
+        HttpURLConnection c = follow(start, NETEASE_REFERER, true);
         try {
             String type = nz(c.getContentType()).toLowerCase(Locale.ROOT);
             long len = c.getContentLengthLong();
@@ -267,6 +291,44 @@ public final class OnlineMusic {
             c.disconnect();
         }
     }
+
+    // ------------------------------------------------------------ 账号
+
+    /**
+     * 从用户粘贴的内容里取出能用的 Cookie。
+     * 支持整段 Cookie、`Cookie: ...`、只有 MUSIC_U 的值三种写法。
+     */
+    public static String normalizeCookie(String raw) {
+        String s = nz(raw).replace('\r', ';').replace('\n', ';').trim();
+        if (s.regionMatches(true, 0, "Cookie:", 0, 7)) s = s.substring(7).trim();
+        Matcher music = Pattern.compile("MUSIC_U=([^;\\s]+)").matcher(s);
+        String musicU = music.find() ? music.group(1).trim() : "";
+        if (musicU.isEmpty()) {
+            if (s.isEmpty() || s.indexOf('=') >= 0) return "";
+            musicU = s;
+        }
+        String csrf = "";
+        Matcher cm = Pattern.compile("__csrf=([^;\\s]+)").matcher(s);
+        if (cm.find()) csrf = cm.group(1).trim();
+        return "MUSIC_U=" + musicU + (csrf.isEmpty() ? "" : "; __csrf=" + csrf);
+    }
+
+    /** 当前 Cookie 对应的网易云昵称；未登录 / 失效返回空串。 */
+    public static String accountName() throws IOException {
+        if (CompanionConfig.neteaseCookie().isEmpty()) return "";
+        String body = get("https://music.163.com/api/nuser/account/get", NETEASE_REFERER, true);
+        JsonObject root = json(body);
+        JsonObject profile = obj(root, "profile");
+        if (profile == null) profile = obj(root, "account");
+        return nz(str(profile, "nickname")).trim();
+    }
+
+    private static String neteaseCookieHeader() {
+        String saved = CompanionConfig.neteaseCookie();
+        String base = "appver=8.9.70; os=pc";
+        return saved == null || saved.isEmpty() ? base : base + "; " + saved;
+    }
+
 
     /** 搜索词 / 粘贴的文本里如果要的是某个网易云歌单曲目，抠出 id；抠不到返回 -1。 */
     public static long songIdOf(String text) {
@@ -587,7 +649,7 @@ public final class OnlineMusic {
         c.setRequestProperty("User-Agent", UA);
         c.setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9");
         if (referer != null && !referer.isEmpty()) c.setRequestProperty("Referer", referer);
-        if (neteaseCookie) c.setRequestProperty("Cookie", "appver=8.9.70; os=pc");
+        if (neteaseCookie) c.setRequestProperty("Cookie", neteaseCookieHeader());
         return c;
     }
 

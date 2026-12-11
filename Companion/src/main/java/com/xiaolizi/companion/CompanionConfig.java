@@ -81,6 +81,17 @@ public final class CompanionConfig {
     public static boolean gearAutoReplace() {
         return bool("stack.autoreplace", true);
     }
+    // ------------------------------------------------------------ 网易云账号
+
+    /** 只保存用户主动粘贴的 MUSIC_U / __csrf，不上传、不写日志。 */
+    public static String neteaseCookie() {
+        return DATA.getProperty("music.netease.cookie", "").trim();
+    }
+
+    public static void setNeteaseCookie(String cookie) {
+        put("music.netease.cookie", cookie == null ? "" : cookie.trim());
+    }
+
     // ------------------------------------------------------------ 实用小工具
 
     /** 死亡时在聊天栏播报坐标（可点击复制）。 */

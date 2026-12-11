@@ -1839,5 +1839,15 @@
  "大小未知": "Dimensione sconosciuta",
  "已完成": "Completato",
   "跟随游戏": "Auto (segui il gioco)",
-  "音乐音量": "Volume musica"
+  "音乐音量": "Volume musica",
+  "网易云优先，歌曲客补源，自动换到可播版本": "Prima NetEase Cloud, Song Guest completa, passa a una versione riproducibile",
+  "网易云登录": "Accesso NetEase Cloud",
+  "粘贴 MUSIC_U 后回车，会员曲目也能取流": "Incolla MUSIC_U e premi Invio per i brani riservati",
+  "登录": "Accedi",
+  "已登录": "Connesso",
+  "返回": "Indietro",
+  "粘贴 MUSIC_U=... 或整段 Cookie": "Incolla MUSIC_U=... o l'intero Cookie",
+  "登录后可直接取网易云会员曲目": "Accedi per riprodurre i brani riservati NetEase Cloud",
+  "浏览器登录 music.163.com": "Accedi a music.163.com nel browser",
+  "复制 MUSIC_U 的值，粘贴到上方后回车": "Copia il valore MUSIC_U, incollalo sopra e premi Invio"
 }

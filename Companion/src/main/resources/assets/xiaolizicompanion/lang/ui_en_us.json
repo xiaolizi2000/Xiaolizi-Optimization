@@ -1809,5 +1809,15 @@
  "已完成": "Done",
   "跟随游戏": "Auto (follow game)",
   "音乐音量": "Music volume",
-  "词": "LRC"
+  "词": "LRC",
+  "网易云优先，歌曲客补源，自动换到可播版本": "NetEase Cloud first, Song Guest fills gaps, auto-switch to a playable version",
+  "网易云登录": "NetEase Cloud Login",
+  "粘贴 MUSIC_U 后回车，会员曲目也能取流": "Paste MUSIC_U and press Enter to unlock member tracks",
+  "登录": "Log in",
+  "已登录": "Signed in",
+  "返回": "Back",
+  "粘贴 MUSIC_U=... 或整段 Cookie": "Paste MUSIC_U=... or the whole Cookie",
+  "登录后可直接取网易云会员曲目": "Sign in to play NetEase Cloud member tracks",
+  "浏览器登录 music.163.com": "Open music.163.com in your browser and log in",
+  "复制 MUSIC_U 的值，粘贴到上方后回车": "Copy the MUSIC_U value, paste it above, then press Enter"
 }

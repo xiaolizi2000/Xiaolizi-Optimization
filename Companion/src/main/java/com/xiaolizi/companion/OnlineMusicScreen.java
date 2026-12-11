@@ -19,19 +19,22 @@ import java.util.List;
  * <p>跟上其它界面一样贴左侧抽屉，右边留出看世界的地方。搜索、取直链、取歌词全在后台线程，
  * 界面只负责显示状态（"搜索中…" / "取流中…" / "这首没有公开试听"），不会卡住游戏。</p>
  *
- * <p>来源是网易云的公开试听：不用登录、不保存账号，只放它对外开放的那些歌；
- * 要会员的会标一个"会员"，点了会提示放不了。也可以直接粘贴 mp3 直链当网络电台放。</p>
+ * <p>默认走网易云公开试听；右上角的「登录」可以粘贴浏览器里的 MUSIC_U，
+ * 登录后会员曲目会走账号取流。Cookie 只写本地配置，不上传、不进日志。</p>
  */
 public final class OnlineMusicScreen extends GlassScreen implements ImeGate.TextInputOwner {
 
     private static final int ROW_H = 26;
     /** 搜索框那一条占的高度（含和列表之间的空隙）。 */
     private static final int BAND_H = 34;
+    /** 搜索框右侧的账号按钮宽度。 */
+    private static final int LOGIN_W = 54;
 
     private final List<OnlineMusic.Song> songs = new ArrayList<>();
     private EditBox box;
     private double scroll;
     private boolean busy;
+    private boolean loginMode;
     private String status = "输入关键词后回车搜索";
     private String notice = "";
     private long noticeAt;
@@ -53,6 +56,11 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
         return listTop() + BAND_H;
     }
 
+    /** 搜索输入框可用宽度（右边留出账号按钮）。 */
+    private int boxW() {
+        return contentW() - 24 - LOGIN_W - 6;
+    }
+
     private int viewH() {
         return Math.max(10, listBottom() - rowsTop());
     }
@@ -64,7 +72,7 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
     @Override
     protected void init() {
         scroll = 0;
-        box = new EditBox(this.font, contentX() + 12, listTop() + 9, contentW() - 24, 16,
+        box = new EditBox(this.font, contentX() + 12, listTop() + 9, boxW(), 16,
                 Component.literal("在线音乐搜索"));
         box.setMaxLength(160);
         box.setBordered(false);
@@ -90,14 +98,23 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
         int x = contentX();
         int w = contentW();
 
-        drawHeader(g, "在线音乐", "歌曲客优先，网易云补源，自动换到可播版本", "");
+        drawHeader(g, loginMode ? "网易云登录" : "在线音乐",
+                loginMode ? "粘贴 MUSIC_U 后回车，会员曲目也能取流"
+                        : "网易云优先，歌曲客补源，自动换到可播版本", "");
 
         // 搜索框：一条深色圆角底，框本身去掉边框，看着像同一个抽屉里的输入行
         Paint.roundRect(g, x, listTop() + 3, w, 26, 8, Paint.withAlpha(Theme.field(), (int) (215 * t)));
         Paint.roundRect(g, x, listTop() + 27, w, 1, 0, Paint.withAlpha(Theme.line(), (int) (Theme.mixAlpha(24, 40) * t)));
+        drawLoginButton(g, x, w, mouseX, mouseY, f);
         // 26.3 里 EditBox 的文字走 ActiveTextCollector，直接拉它的渲染会把字吞掉，
         // 所以只拿它记输入状态，画面自己画（光标按 500ms 闪）。
         drawBoxText(g, x, w, f);
+
+        if (loginMode) {
+            drawLoginHelp(g, x, w, f);
+            drawFooter(g, status, "");
+            return;
+        }
 
         clampScroll(songs.size());
         int top = rowsTop();
@@ -146,6 +163,42 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
         drawFooter(g, foot, songs.size() + " " + I18n.tr(" 条结果").trim());
     }
 
+    private int loginButtonX() {
+        return contentX() + contentW() - LOGIN_W;
+    }
+
+    private boolean inLoginButton(double mx, double my) {
+        return mx >= loginButtonX() && mx <= loginButtonX() + LOGIN_W
+                && my >= listTop() + 3 && my <= listTop() + 29;
+    }
+
+    private void drawLoginButton(GuiGraphicsExtractor g, int x, int w, int mouseX, int mouseY, int f) {
+        String label = loginMode ? "返回"
+                : CompanionConfig.neteaseCookie().isEmpty() ? "登录" : "已登录";
+        int bx = loginButtonX();
+        boolean hover = mouseX >= bx && mouseX <= bx + LOGIN_W
+                && mouseY >= listTop() + 3 && mouseY <= listTop() + 29;
+        Paint.roundRect(g, bx, listTop() + 3, LOGIN_W, 26, 8,
+                Paint.withAlpha(hover ? Theme.pick(0x1A2420, 0xF2F8F4) : Theme.field(), (int) (225 * f / 255.0)));
+        String shown = I18n.tr(label);
+        g.text(font, shown, bx + (LOGIN_W - font.width(shown)) / 2, listTop() + 11,
+                Paint.withAlpha(accent(), f), false);
+    }
+
+    private void drawLoginHelp(GuiGraphicsExtractor g, int x, int w, int f) {
+        int lx = x + 16;
+        int ly = rowsTop() + 14;
+        int step = 18;
+        g.text(font, I18n.tr("登录后可直接取网易云会员曲目"), lx, ly,
+                Paint.withAlpha(Theme.ink(), f), false);
+        g.text(font, "1. " + I18n.tr("浏览器登录 music.163.com"), lx, ly + step * 2,
+                Paint.withAlpha(Theme.inkMuted(), f), false);
+        g.text(font, "2. " + I18n.tr("F12 → Application → Cookies → music.163.com"), lx, ly + step * 3,
+                Paint.withAlpha(Theme.inkMuted(), f), false);
+        g.text(font, "3. " + I18n.tr("复制 MUSIC_U 的值，粘贴到上方后回车"), lx, ly + step * 4,
+                Paint.withAlpha(Theme.inkMuted(), f), false);
+    }
+
     /** 输入框里的字：空的时候是灰色提示，非空显示内容 + 一根会闪的光标。 */
     private void drawBoxText(GuiGraphicsExtractor g, int x, int w, int f) {
         String value = box == null || box.getValue() == null ? "" : box.getValue();
@@ -153,15 +206,23 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
         int ty = listTop() + 11;
         boolean blink = (Util.getMillis() / 500) % 2 == 0;
         if (value.isEmpty()) {
-            g.text(font, "输入歌名、歌手，或粘贴歌曲链接", tx, ty, Paint.withAlpha(Theme.inkMuted(), f), false);
+            String hint = loginMode ? "粘贴 MUSIC_U=... 或整段 Cookie"
+                    : "输入歌名、歌手，或粘贴歌曲链接";
+            g.text(font, I18n.tr(hint), tx, ty, Paint.withAlpha(Theme.inkMuted(), f), false);
             if (blink) g.fill(tx, ty - 1, tx + 1, ty + 9, Paint.withAlpha(accent(), f));
             return;
         }
-        String shown = fit(value, w - 28);
-        g.text(font, shown, tx, ty, Paint.withAlpha(Theme.ink(), f), false);
-        if (blink) {
-            int cw = font.width(shown);
-            g.fill(tx + cw + 1, ty - 1, tx + cw + 2, ty + 9, Paint.withAlpha(accent(), f));
+        // 输入的是歌名/歌手/链接，属于内容，不能按界面词条翻译（否则“晴天”会被画成 Sunny day）
+        I18n.raw(true);
+        try {
+            String shown = fit(value, boxW() - 28);
+            g.text(font, shown, tx, ty, Paint.withAlpha(Theme.ink(), f), false);
+            if (blink) {
+                int cw = font.width(shown);
+                g.fill(tx + cw + 1, ty - 1, tx + cw + 2, ty + 9, Paint.withAlpha(accent(), f));
+            }
+        } finally {
+            I18n.raw(false);
         }
     }
 
@@ -172,29 +233,34 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
         boolean pending = s.id().equals(pendingId);
         Glass.row(g, x, y + 1, w, ROW_H - 4, accent(), hover || now || pending, t);
 
-        int f = fade();
-        // 左边一个小序号/播放标记；正在解析时显示省略号，点下去立刻有反馈
-        String mark = pending ? "…" : now ? "▶" : String.format("%02d", i + 1);
-        g.text(font, mark, x + 10, y + 7, Paint.withAlpha(now || pending ? accent() : (hover ? Theme.inkSoft() : Theme.inkMuted()), f), false);
-
         int durW = font.width(s.clock());
         int rightX = x + w - 12 - durW;
         String tag = s.source().label() + (s.vip() ? " 会员" : "");
         int tagW = tag.isEmpty() ? 0 : font.width(tag) + 8;
         int nameMax = rightX - tagW - (x + 34) - 8;
 
-        g.text(font, fit(s.name(), Math.max(24, nameMax)), x + 32, y + 6,
-                Paint.withAlpha(now || pending ? accent() : Theme.ink(), f), false);
-        String sub = s.artist() + (s.album().isEmpty() ? "" : "，" + s.album());
-        g.text(font, fit(sub, Math.max(24, nameMax)), x + 32, y + 15,
-                Paint.withAlpha(Theme.inkMuted(), f), false);
+        // 歌名、歌手、专辑、时长是内容，必须原样显示；只有来源标签和“会员”走翻译。
+        int f = fade();
+        I18n.raw(true);
+        try {
+            String mark = pending ? "…" : now ? "▶" : String.format("%02d", i + 1);
+            g.text(font, mark, x + 10, y + 7, Paint.withAlpha(now || pending ? accent() : (hover ? Theme.inkSoft() : Theme.inkMuted()), f), false);
+
+            g.text(font, fit(s.name(), Math.max(24, nameMax)), x + 32, y + 6,
+                    Paint.withAlpha(now || pending ? accent() : Theme.ink(), f), false);
+            String sub = s.artist() + (s.album().isEmpty() ? "" : "，" + s.album());
+            g.text(font, fit(sub, Math.max(24, nameMax)), x + 32, y + 15,
+                    Paint.withAlpha(Theme.inkMuted(), f), false);
+            g.text(font, s.clock(), rightX, y + 8, Paint.withAlpha(Theme.inkMuted(), f), false);
+        } finally {
+            I18n.raw(false);
+        }
 
         if (!tag.isEmpty()) {
             Paint.roundRect(g, rightX - tagW, y + 6, tagW, 10, 3,
                     Paint.withAlpha(Theme.pick(0x6C7F79, 0xD8E3DE), (int) (120 * t)));
             g.text(font, tag, rightX - tagW + 4, y + 8, Paint.withAlpha(Theme.inkSoft(), f), false);
         }
-        g.text(font, s.clock(), rightX, y + 8, Paint.withAlpha(Theme.inkMuted(), f), false);
     }
 
     /** 按像素宽截断，末尾补省略号。 */
@@ -215,6 +281,10 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
         if (box == null) return;
         String text = box.getValue() == null ? "" : box.getValue().trim();
         if (text.isEmpty() || busy) return;
+        if (loginMode) {
+            login(text);
+            return;
+        }
         long id = OnlineMusic.songIdOf(text);
         if (id > 0) {
             playSong(new OnlineMusic.Song(String.valueOf(id), OnlineMusic.Source.NETEASE,
@@ -227,6 +297,42 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
             return;
         }
         search(text);
+    }
+
+    private void login(String raw) {
+        String cookie = OnlineMusic.normalizeCookie(raw);
+        if (cookie.isEmpty()) {
+            status = "没识别到 MUSIC_U，请粘贴整段 Cookie 或它的值";
+            return;
+        }
+        CompanionConfig.setNeteaseCookie(cookie);
+        busy = true;
+        status = "正在验证网易云登录…";
+        Thread t = new Thread(() -> {
+            String name = "";
+            String err = null;
+            try {
+                name = OnlineMusic.accountName();
+            } catch (Throwable e) {
+                err = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            }
+            String nick = name;
+            String error = err;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null) mc.execute(() -> {
+                busy = false;
+                if (error != null || nick.isEmpty()) {
+                    CompanionConfig.setNeteaseCookie("");
+                    status = error != null ? "登录失败：" + error : "Cookie 无效或已过期";
+                    return;
+                }
+                loginMode = false;
+                box.setValue("");
+                status = "已登录：" + nick + "，可搜索歌曲";
+            });
+        }, "xl-netease-login");
+        t.setDaemon(true);
+        t.start();
     }
 
     private void search(String keyword) {
@@ -372,6 +478,12 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
     public boolean keyPressed(KeyEvent event) {
         // 搜索框一直占着焦点，ESC 要先在这里接住，否则退不出这一页
         if (event.key() == 256) {
+            if (loginMode) {
+                loginMode = false;
+                box.setValue("");
+                status = "输入关键词后回车搜索";
+                return true;
+            }
             onClose();
             return true;
         }
@@ -393,6 +505,19 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         InputFeedback.screenClick(event);
+        if (Clicks.isLeft(event) && inLoginButton(event.x(), event.y())) {
+            if (loginMode) {
+                loginMode = false;
+                box.setValue("");
+                status = CompanionConfig.neteaseCookie().isEmpty()
+                        ? "输入关键词后回车搜索" : "已登录，输入关键词后回车搜索";
+            } else if (!busy) {
+                loginMode = true;
+                box.setValue("");
+                status = "粘贴 MUSIC_U 后回车登录";
+            }
+            return true;
+        }
         if (box != null && box.mouseClicked(event, doubleClick)) {
             return true;
         }
