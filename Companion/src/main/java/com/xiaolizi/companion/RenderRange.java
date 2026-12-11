@@ -64,6 +64,10 @@ public final class RenderRange {
     /** 每 tick 调；只在值真的变了的时候写选项，不折腾。 */
     public static void tick(Minecraft mc) {
         if (mc == null || mc.options == null) return;
+        if (SuperExtreme.enabled()) {
+            if (applied) restoreNow(mc);
+            return;
+        }
         int r = range();
         if (r <= 0) {
             if (applied) restoreNow(mc);

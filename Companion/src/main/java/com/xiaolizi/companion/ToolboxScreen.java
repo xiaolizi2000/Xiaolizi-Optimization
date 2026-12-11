@@ -26,8 +26,12 @@ public final class ToolboxScreen extends GlassScreen {
             "陶瓦联机",
             "文件管理",
             "歌词",
+            "视频剪辑",
+            "录像回放",
             "致谢名单",
-            "实用工具"
+            "实用工具",
+            "AI 对话",
+            "游戏下载"
     };
 
     private static final int[] FPS_STEPS = {60, 90, 120, 144, 240, 30};
@@ -61,9 +65,9 @@ public final class ToolboxScreen extends GlassScreen {
             Glass.row(g, contentX(), ry, w, rh - 2, accent(), hover, t);
             int ty = ry + Math.max(0, (rh - 2 - 9) / 2);
             g.text(font, LABELS[i], contentX() + 12, ty,
-                    Paint.withAlpha(hover ? 0xF6FCF8 : 0xDCE8E2, fade()), false);
+                    Paint.withAlpha(Theme.ink(), fade()), false);
             String value = valueOf(i, mc);
-            int color = i <= 2 && !value.startsWith("关") ? accent() : 0x92A8A1;
+            int color = i <= 2 && !value.startsWith("关") ? accent() : Theme.inkSoft();
             g.text(font, value, contentX() + w - 12 - font.width(value), ty,
                     Paint.withAlpha(hover ? accent() : color, fade()), false);
         }
@@ -85,6 +89,14 @@ public final class ToolboxScreen extends GlassScreen {
                 if (StrongholdLocator.point2() != null) yield "去第二点";
                 if (StrongholdLocator.point1() != null) yield "去第一点";
                 yield "打开";
+            }
+            case 14 -> {
+                Downloader.Task t = Downloader.current();
+                if (t == null) yield "打开";
+                float p = t.progress();
+                yield t.state == Downloader.State.RUNNING
+                        ? (p < 0 ? "下载中" : Math.round(p * 100) + "%")
+                        : (t.state == Downloader.State.DONE ? "已完成" : "打开");
             }
             default -> "打开";
         };
@@ -136,8 +148,12 @@ public final class ToolboxScreen extends GlassScreen {
             case 6 -> mc.setScreenAndShow(new LanScreen(this));
             case 7 -> mc.setScreenAndShow(new FileBrowserScreen(this, mc.gameDirectory));
             case 8 -> mc.setScreenAndShow(new LyricsScreen(this));
-            case 9 -> Credits.open(this);
-            default -> mc.setScreenAndShow(new PracticalToolsScreen(this));
+            case 9 -> StudioScreen.open(this);
+            case 10 -> mc.setScreenAndShow(new ReplayScreen(this));
+            case 11 -> Credits.open(this);
+            case 12 -> mc.setScreenAndShow(new PracticalToolsScreen(this));
+            case 13 -> mc.setScreenAndShow(new AiSettingsScreen(this));
+            default -> mc.setScreenAndShow(new DownloaderScreen(this));
         }
     }
 

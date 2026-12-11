@@ -68,7 +68,10 @@ public final class TitleBackground {
         } catch (Throwable ignored) {
         }
         if (dim > 0) {
-            graphics.fill(0, 0, screenWidth, screenHeight, dim << 24);
+            float m = Theme.morph();
+            int alpha = Math.round(dim + (255 - dim) * 0.42f * m);
+            int rgb = Paint.mix(0x000000, 0xFFFFFF, m);
+            graphics.fill(0, 0, screenWidth, screenHeight, Paint.withAlpha(rgb, alpha));
         }
     }
 

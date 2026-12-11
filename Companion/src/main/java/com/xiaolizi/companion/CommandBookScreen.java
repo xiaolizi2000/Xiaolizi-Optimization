@@ -59,7 +59,7 @@ public final class CommandBookScreen extends GlassScreen {
         if (scroll > maxScroll()) scroll = maxScroll();
 
         if (cmds.isEmpty()) {
-            g.text(font, "进入世界后加载指令列表", x + 6, top + 8, Paint.withAlpha(0x9CB0A8, f), false);
+            g.text(font, "进入世界后加载指令列表", x + 6, top + 8, Paint.withAlpha(Theme.inkMuted(), f), false);
         }
 
         int y = (int) (top - scroll);
@@ -80,7 +80,7 @@ public final class CommandBookScreen extends GlassScreen {
             int trackH = viewH();
             int barH = Math.max(18, (int) (trackH * (double) trackH / (cmds.size() * ROW_H)));
             int barY = top + (int) ((trackH - barH) * (scroll / maxScroll()));
-            Paint.roundRect(g, trackX, top, 4, trackH, 2, Paint.withAlpha(0xFFFFFF, 22));
+            Paint.roundRect(g, trackX, top, 4, trackH, 2, Paint.withAlpha(Theme.pick(0xFFFFFF, 0x17211D), Theme.mixAlpha(22, 40)));
             int bw = bar.dragging() ? 6 : 4;
             Paint.roundRect(g, trackX + (4 - bw) / 2, barY, bw, barH, 3,
                     Paint.withAlpha(accent(), bar.dragging() ? 255 : 205));
@@ -99,12 +99,12 @@ public final class CommandBookScreen extends GlassScreen {
                 && mouseY >= y && mouseY <= y + ROW_H - 3;
         Glass.row(g, x, y + 1, w, ROW_H - 4, accent(), hover, t);
         String head = "/" + c.name();
-        g.text(font, head, x + 11, y + 5, Paint.withAlpha(hover ? accent() : 0xE9F2EE, fade()), false);
+        g.text(font, head, x + 11, y + 5, Paint.withAlpha(hover ? accent() : Theme.ink(), fade()), false);
         int zhX = x + 11 + font.width(head) + 8;
         if (zhX < x + w - 8) {
-            g.text(font, c.zh(), zhX, y + 5, Paint.withAlpha(0xAFC1BA, fade()), false);
+            g.text(font, c.zh(), zhX, y + 5, Paint.withAlpha(Theme.inkSoft(), fade()), false);
         }
-        g.text(font, c.example(), x + 11, y + 21, Paint.withAlpha(0x768A84, fade()), false);
+        g.text(font, c.example(), x + 11, y + 21, Paint.withAlpha(Theme.inkMuted(), fade()), false);
     }
 
     private final ScrollBar bar = new ScrollBar();

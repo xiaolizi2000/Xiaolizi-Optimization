@@ -1322,10 +1322,33 @@ public final class XiaoliziMap {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) throw new IOException("请先进世界再导出地图");
         int size = 512;
-        int[] pixels = sample(mc.level, centerX, centerZ, radius, size);
-        for (int i = 0; i < pixels.length; i++) {
-            if (pixels[i] == UNKNOWN_TERRAIN || (pixels[i] >>> 24) == 0) {
-                pixels[i] = 0xFF20282B;
+        // 大地图缓存最多 256 张瓦片，导出半径压在 1024 以内，保证整块区域都被烤成原版地图。
+        radius = Math.min(radius, 1024);
+        // 导出的是原版地图本身：先把这块区域按 MapItem 的规则烤成 128×128 瓦片，
+        // 再按世界坐标 1:1 取像素，颜色和游戏里那张地图完全一致，不再自己重绘地形。
+        refreshTilesAt(mc, centerX + 0.5, centerZ + 0.5, Math.max(1, radius), System.currentTimeMillis());
+        int[] pixels = new int[size * size];
+        double left = centerX - radius;
+        double top = centerZ - radius;
+        double step = (2.0 * radius) / size;
+        for (int y = 0; y < size; y++) {
+            int wz = (int) Math.floor(top + (y + 0.5) * step);
+            int tz = Math.floorDiv(wz, 128);
+            for (int x = 0; x < size; x++) {
+                int wx = (int) Math.floor(left + (x + 0.5) * step);
+                int tx = Math.floorDiv(wx, 128);
+                long key = ((long) tx << 32) ^ (tz & 0xFFFFFFFFL);
+                BigTile tile = BIG_TILES.get(key);
+                int argb = 0xFF20282B;
+                if (tile != null && tile.data != null) {
+                    ensureTilePixels(tile);
+                    int px = wx - (tx * 128 - 64);
+                    int pz = wz - (tz * 128 - 64);
+                    if (px >= 0 && px < 128 && pz >= 0 && pz < 128) {
+                        argb = tile.pixels[px + pz * 128];
+                    }
+                }
+                pixels[x + y * size] = argb;
             }
         }
         BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);

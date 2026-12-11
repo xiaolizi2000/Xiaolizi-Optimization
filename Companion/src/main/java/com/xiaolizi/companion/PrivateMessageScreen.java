@@ -101,7 +101,7 @@ public final class PrivateMessageScreen extends GlassScreen {
         if (players.isEmpty()) {
             String empty = "没有其他在线玩家";
             g.text(font, empty, contentX() + (contentW() - font.width(empty)) / 2,
-                    listTop() + 24, Paint.withAlpha(0x7C918C, fade()), false);
+                    listTop() + 24, Paint.withAlpha(Theme.inkMuted(), fade()), false);
         }
         for (int i = 0; i < players.size(); i++) {
             int y = rowTop(i, players.size());
@@ -112,7 +112,7 @@ public final class PrivateMessageScreen extends GlassScreen {
             Glass.row(g, contentX(), y, contentW(), ROW_H - 2, accent(),
                     hover || name.equalsIgnoreCase(String.valueOf(selected)), anim());
             g.text(font, name, contentX() + 10, y + 6,
-                    Paint.withAlpha(name.equalsIgnoreCase(String.valueOf(selected)) ? accent() : 0xD8E6E0, fade()), false);
+                    Paint.withAlpha(name.equalsIgnoreCase(String.valueOf(selected)) ? accent() : Theme.inkSoft(), fade()), false);
             if (name.equalsIgnoreCase(String.valueOf(selected))) {
                 String tag = "已选择";
                 g.text(font, tag, contentX() + contentW() - 10 - font.width(tag), y + 6,
@@ -127,11 +127,11 @@ public final class PrivateMessageScreen extends GlassScreen {
         Glass.divider(g, contentX(), lineY, contentW(), fade());
         String hint = "回车发送 · Esc 返回聊天";
         g.text(font, hint, contentX(), panelY() + panelH() - 14,
-                Paint.withAlpha(0x738883, fade()), false);
+                Paint.withAlpha(Theme.inkMuted(), fade()), false);
         String right = status;
         int max = contentW();
         g.text(font, fit(right, max), contentX(), lineY + 38,
-                Paint.withAlpha(0x8FA39C, fade()), false);
+                Paint.withAlpha(Theme.inkMuted(), fade()), false);
 
         super.extractRenderState(g, mouseX, mouseY, partialTick);
     }

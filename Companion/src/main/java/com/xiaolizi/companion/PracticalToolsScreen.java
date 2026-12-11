@@ -17,7 +17,8 @@ public final class PracticalToolsScreen extends GlassScreen {
             "背包物品搜索",
             "性能与环境诊断",
             "建造材料账本",
-            "远征工具"
+            "远征工具",
+            "游戏下载器"
     };
     private String waypointStatus = "保存当前位置并导航到已保存坐标";
 
@@ -48,17 +49,18 @@ public final class PracticalToolsScreen extends GlassScreen {
                     && mouseY >= y && mouseY < y + rh - 2;
             Glass.row(g, contentX(), y, contentW(), rh - 2, accent(), hover, anim());
             g.text(font, TOOLS[i], contentX() + 12, y + 4,
-                    Paint.withAlpha(hover ? 0xF6FCF8 : 0xDCE8E2, fade()), false);
+                    Paint.withAlpha(hover ? Theme.ink() : Theme.ink(), fade()), false);
             String sub = switch (i) {
                 case 0 -> SurvivalTools.status(mc);
                 case 1 -> waypointStatus;
                 case 2 -> "按名称或物品 ID 查找背包内物品";
                 case 3 -> "帧率、内存、延迟、视距与维度信息";
                 case 4 -> "采集建筑蓝图，对比施工区的方块完成度";
-                default -> ExpeditionJournal.status();
+                case 5 -> ExpeditionJournal.status();
+                default -> Downloader.running() ? "后台下载中，点开查看进度" : "HTTP 分段多线程下载，支持 SHA-256 校验";
             };
             g.text(font, sub, contentX() + 12, y + 16,
-                    Paint.withAlpha(0x7F938C, fade()), false);
+                    Paint.withAlpha(Theme.inkMuted(), fade()), false);
         }
         drawFooter(g, "点击生存提醒行可开关，其余行进入对应工具", null);
     }
@@ -79,7 +81,7 @@ public final class PracticalToolsScreen extends GlassScreen {
                         case 3 -> Minecraft.getInstance().setScreenAndShow(new DiagnosticsScreen(this));
                         case 4 -> Minecraft.getInstance().setScreenAndShow(new MaterialLedgerScreen(this));
                         case 5 -> Minecraft.getInstance().setScreenAndShow(new ExpeditionScreen(this));
-                        default -> { }
+                        default -> Minecraft.getInstance().setScreenAndShow(new DownloaderScreen(this));
                     }
                     return true;
                 }

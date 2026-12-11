@@ -21,6 +21,8 @@ public final class CompanionClientConfig {
     public static final ModConfigSpec.ConfigValue<String> STYLE;
     public static final ModConfigSpec.IntValue RENDER_RANGE;
     public static final ModConfigSpec.BooleanValue EXTREME;
+    public static final ModConfigSpec.BooleanValue SUPER_EXTREME;
+    public static final ModConfigSpec.ConfigValue<String> LANGUAGE;
     public static final ModConfigSpec.DoubleValue GAMMA;
     public static final ModConfigSpec.BooleanValue MUSIC;
     public static final ModConfigSpec.IntValue MUSIC_VOLUME;
@@ -36,6 +38,8 @@ public final class CompanionClientConfig {
     public static final ModConfigSpec.IntValue LYRIC_Y;
     public static final ModConfigSpec.IntValue HUD_LYRIC_Y;
     public static final ModConfigSpec.DoubleValue LYRIC_SCALE;
+    public static final ModConfigSpec.BooleanValue LIGHT;
+    public static final ModConfigSpec.BooleanValue SIMPLE;
     public static final ModConfigSpec.ConfigValue<String> TITLE_BACKGROUND;
     public static final ModConfigSpec.IntValue TITLE_DIM;
     public static final ModConfigSpec.BooleanValue TITLE_GLASS_BUTTONS;
@@ -44,6 +48,12 @@ public final class CompanionClientConfig {
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         b.comment("视频 / 界面").push("video");
+        LIGHT = b.comment("浅色模式：所有 Xiaolizi 自己的界面改成浅色底、深色字；不碰原版和其他模组的界面")
+                .define("light", false);
+        SIMPLE = b.comment("简洁模式：设置页只留常用项，把标题背景、歌词微调、纸娃娃细节这些收起来；功能本身仍然可用")
+                .define("simple", false);
+        LANGUAGE = b.comment("界面语言：auto 跟随游戏语言；也可固定为 en_us / fr_fr / it_it / es_es / ru_ru / ko_kr / ja_jp / zh_hk / zh_tw / zh_cn")
+                .define("language", "auto");
         THEME = b.comment("主题来源：launcher 跟随启动器 / preset 内置预设 / custom 自定义")
                 .define("theme", "launcher");
         PRESET = b.comment("内置预设：mint 薄荷 / dopamine 多巴胺绿 / lime 青柠 / berry 莓果 / sky 天青 / graphite 石墨")
@@ -61,6 +71,12 @@ public final class CompanionClientConfig {
         EXTREME = b.comment("极限降载：关掉环境光遮蔽、实体阴影、云、雾化、屏幕特效和 mipmap，"
                 + "视距压到 4 区块；退出世界或关掉开关自动还原")
                 .define("extreme", false);
+        SUPER_EXTREME = b.comment("超高速：原版画质全部压到合法下限（视距 2、模拟距离 5、粒子最少、"
+                + "云/阴影/AO/特效全关、mipmap 0、纹理过滤关闭），并先把 Sodium、Sodium Extra、"
+                + "EntityCulling、ImmediatelyFast、MoreCulling、BadOptimizations、Distant Horizons、"
+                + "LambDynamicLights、EMF/ETF、OptimizeCore 的配置备份后改成最低档；"
+                + "模组配置重启游戏后生效，关掉开关会还原")
+                .define("superExtreme", false);
         GAMMA = b.comment("伽马值（亮度）：0 全黑，1 最亮；拖动滑条即时生效")
                 .defineInRange("gamma", 1.0, 0.0, 1.0);
         b.pop();

@@ -38,16 +38,22 @@ public final class MusicPlayer {
      * <p>在线曲目没有文件长度可以估时长，所以多带一个 {@code seconds}（接口给的毫秒换算来的），
      * 进度条、快进、记忆点都靠它；本地曲目照旧按文件大小算。</p>
      */
-    public record Track(File file, String url, String title, String artist, List<Lyric> lyrics, double seconds, long sid) {
+    public record Track(File file, String url, String title, String artist, List<Lyric> lyrics, double seconds,
+                        long sid, String referer) {
 
         /** 本地文件的老写法。 */
         public Track(File file, String title, String artist, List<Lyric> lyrics) {
-            this(file, null, title, artist, lyrics, 0, 0);
+            this(file, null, title, artist, lyrics, 0, 0, null);
         }
 
         /** 在线曲目只给网址、不知道平台 id 时用这条。 */
         public Track(File file, String url, String title, String artist, List<Lyric> lyrics, double seconds) {
-            this(file, url, title, artist, lyrics, seconds, 0);
+            this(file, url, title, artist, lyrics, seconds, 0, null);
+        }
+
+        /** 老调用：不带来源 Referer，播放时默认按网易云处理。 */
+        public Track(File file, String url, String title, String artist, List<Lyric> lyrics, double seconds, long sid) {
+            this(file, url, title, artist, lyrics, seconds, sid, null);
         }
 
         public boolean online() {
@@ -96,6 +102,9 @@ public final class MusicPlayer {
     private static volatile float fadeTarget = 1f;
     private static volatile float fadeSeconds = 1.2f;
     private static volatile boolean pauseWhenSilent;
+    private static volatile boolean userPausePending;
+    private static volatile String pauseState = "暂停";
+    private static final float TOGGLE_FADE_SECONDS = 0.6f;
     private static long fadeStamp = System.currentTimeMillis();
 
     /** 下一次真开声时淡入几秒（进游戏 / 进世界调），过期就不认了。 */
@@ -142,6 +151,8 @@ public final class MusicPlayer {
             TRACKS.add(load(f));
         }
         MusicCovers.prefetch(TRACKS);
+        // 本地没有同名 .lrc 时按歌名联网找，但只接受标题逐词一致的结果
+        MusicLyrics.prefetch(TRACKS);
         state = TRACKS.isEmpty() ? "音乐目录中没有 mp3 文件" : "曲库 " + TRACKS.size() + " 首";
     }
 
@@ -283,7 +294,10 @@ public final class MusicPlayer {
         fadeStamp = System.currentTimeMillis();
         if (hold) {
             fadeTarget = 0f;
+            fadeSeconds = 1.2f;
             pauseWhenSilent = true;
+            userPausePending = false;
+            pauseState = "暂停，让位给《Alpha（credits）》";
         } else {
             fadeTarget = 1f;
             pauseWhenSilent = false;
@@ -348,9 +362,10 @@ public final class MusicPlayer {
         if (pauseWhenSilent && cur <= 0.001f) {
             fadeMul = 0f;
             pauseWhenSilent = false;
+            userPausePending = false;
             if (playing && !paused) {
                 paused = true;
-                state = "暂停，让位给《Alpha（credits）》";
+                state = pauseState;
             }
         }
     }
@@ -361,8 +376,26 @@ public final class MusicPlayer {
         if (TRACKS.isEmpty()) reload();
         if (TRACKS.isEmpty()) return;
         if (playing) {
-            paused = !paused;
-            state = paused ? "暂停" : "播放中";
+            if (paused || userPausePending) {
+                // 淡入：先把系数归零，再唤醒音频线程，让第一帧从静音开始爬升
+                fadeMul = 0f;
+                fadeTarget = 1f;
+                fadeSeconds = TOGGLE_FADE_SECONDS;
+                fadeStamp = System.currentTimeMillis();
+                pauseWhenSilent = false;
+                userPausePending = false;
+                paused = false;
+                state = "播放中";
+            } else {
+                // 淡出：音频线程继续出帧，音量降到 0 后再真正暂停
+                fadeTarget = 0f;
+                fadeSeconds = TOGGLE_FADE_SECONDS;
+                fadeStamp = System.currentTimeMillis();
+                pauseState = "暂停";
+                pauseWhenSilent = true;
+                userPausePending = true;
+                state = "正在淡出…";
+            }
             return;
         }
         start((index + 1) % TRACKS.size());
@@ -438,9 +471,12 @@ public final class MusicPlayer {
      * <p>不在曲库里就塞在列表末尾；每次进来先 reload，免得在线的越堆越长、把本地曲库挤乱。</p>
      */
     public static boolean playOnline(Track t) {
-        if (t == null || !t.online()) return false;
+        // 网易云/歌曲客直链是 online；歌曲客 AAC 走 FFmpeg 转码后是本地缓存文件。
+        if (t == null || (!t.online() && t.file() == null)) return false;
         reload();
         TRACKS.add(t);
+        LOG.info("[xl-music] 在线排入 {} / {} / {} / 共 {} 首", t.title(), t.artist(),
+                t.online() ? t.url() : String.valueOf(t.file()), TRACKS.size());
         start(TRACKS.size() - 1);
         return true;
     }
@@ -512,6 +548,8 @@ public final class MusicPlayer {
         if (i < 0 || i >= TRACKS.size()) return;
         stop = true;
         paused = false;
+        userPausePending = false;
+        pauseWhenSilent = false;
         if (line != null) {
             try {
                 line.stop();
@@ -545,9 +583,13 @@ public final class MusicPlayer {
             LOG.info("[xl-music] 淡入 " + String.format("%.1f", pending) + " 秒");
         } else if (fadeTarget >= 0.999f) {
             fadeMul = 1f;
+        } else {
+            fadeTarget = 1f;
+            fadeMul = 1f;
         }
         resetSmooth();
         Track t = TRACKS.get(i);
+        LOG.info("[xl-music] 开播 [{}] {} / {}", i, t.title(), t.online() ? "在线" : t.file());
         state = "播放中";
         try {
             EasterEggs.onTrack(t.title, t.fileName());
@@ -597,7 +639,8 @@ public final class MusicPlayer {
             c.setReadTimeout(20000);
             c.setInstanceFollowRedirects(true);
             c.setRequestProperty("User-Agent", OnlineMusic.UA);
-            c.setRequestProperty("Referer", "https://music.163.com/");
+            c.setRequestProperty("Referer",
+                    t.referer() == null || t.referer().isEmpty() ? "https://music.163.com/" : t.referer());
             int code = c.getResponseCode();
             if (code != 200) {
                 c.disconnect();
@@ -628,6 +671,7 @@ public final class MusicPlayer {
             Decoder dec = new Decoder();
             Header first = bs.readFrame();
             if (first == null) {
+                LOG.warn("[xl-music] 无法解码该音频 {}", track.title);
                 state = "无法解码该音频";
                 playing = false;
                 return;
@@ -653,7 +697,10 @@ public final class MusicPlayer {
                     skip = from <= 0.05 ? 0 : (long) (from * freq);
                     AudioFormat fmt = new AudioFormat(freq, 16, channels, true, false);
                     line = AudioSystem.getSourceDataLine(fmt);
-                    line.open(fmt, 1 << 16);
+                    // 0.6 秒缓冲：网络曲目和机械硬盘读帧偶尔会断一下，太小就会一卡一卡
+                    int bufferBytes = Math.max(1 << 16,
+                            (int) Math.round(freq * channels * 2 * 0.6));
+                    line.open(fmt, bufferBytes);
                     line.start();
                     // 声卡位置从 0 起算，这里记下它对应的曲目位置
                     lineOffset = playedFrames;
@@ -710,6 +757,7 @@ public final class MusicPlayer {
                 advancePending = true;
             }
         } catch (Throwable ex) {
+            LOG.warn("[xl-music] 播放失败 {}: {}", track.title, ex.toString(), ex);
             state = "播放失败：" + ex.getMessage();
             playing = false;
         } finally {
@@ -856,6 +904,14 @@ public final class MusicPlayer {
         if (pick < 0) pick = Math.max(0, Math.min(TRACKS.size() - 1, index));
         if (total > 1 && secs > total - 3) secs = 0;
         startAt(pick, Math.max(0, secs));
+        // 记忆点只用一次：读完就清掉，避免下一次启动又拿旧进度去对齐
+        try {
+            if (Files.deleteIfExists(resumeFile().toPath())) {
+                LOG.info("[xl-music] 已读取记忆点并删除 music-resume.json");
+            }
+        } catch (Throwable t) {
+            LOG.warn("[xl-music] 删除记忆点失败", t);
+        }
         return true;
     }
 
@@ -885,6 +941,11 @@ public final class MusicPlayer {
 
     public static boolean playing() {
         return playing && !paused;
+    }
+
+    /** 用户刚按下暂停、但音频还在淡出的这 0.6 秒内，UI 要立刻显示成已暂停。 */
+    public static boolean pausePending() {
+        return userPausePending;
     }
 
     public static String stateText() {

@@ -11,23 +11,37 @@ public final class TitleBackgroundPicker {
 
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("xiaolizi-title-background-picker");
     private static volatile boolean open;
+    private static volatile String lastError;
 
     private TitleBackgroundPicker() {
+    }
+
+    public static boolean busy() {
+        return open;
+    }
+
+    /** 上一次弹窗失败的原因；成功或取消时是 null。 */
+    public static String lastError() {
+        return lastError;
     }
 
     public static void open(Callback callback) {
         if (open) return;
         open = true;
+        lastError = null;
         Thread picker = new Thread(() -> {
             File selected = null;
             try {
                 try {
                     selected = pickWithPowerShell();
                 } catch (Exception e) {
+                    lastError = "系统选择框打不开";
                     LOG.warn("[xl-title] Windows 背景选择框不可用，改用 Java 文件选择器", e);
                     selected = pickWithSwing();
                 }
+                if (selected != null) lastError = null;
             } catch (RuntimeException e) {
+                lastError = "系统选择框打不开";
                 LOG.warn("[xl-title] 打开背景文件选择器失败", e);
             } finally {
                 open = false;

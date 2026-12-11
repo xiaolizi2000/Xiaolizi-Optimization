@@ -26,7 +26,7 @@ import java.util.List;
  * 找到它 → 启动它 → 把房间码复制到剪贴板 → 房间开好后直接从游戏里连过去。
  * 找不到时这里会给出明确提示，而不是让玩家去翻启动器菜单。</p>
  */
-public final class LanScreen extends Screen {
+public final class LanScreen extends Screen implements ImeGate.TextInputOwner {
 
     private static final int CARD_H = 196;
     private static final String[] BUTTONS = {"下载陶瓦", "复制房间码", "直连", "粘贴", "打开文件夹"};
@@ -522,16 +522,20 @@ public final class LanScreen extends Screen {
         Glass.backdrop(g, this.width, this.height, t);
         Glass.panel(g, x, y, w, CARD_H, 16, accent, t);
 
-        g.text(font, "联机服务，Terracotta", x + 22, y + 18, Paint.withAlpha(0xF3F8F5, fade), false);
-        g.text(font, "启动服务、复制房间码或直接连接", x + 22, y + 33, Paint.withAlpha(0x7F948F, fade), false);
+        boolean light = Theme.light();
+        g.text(font, "联机服务，Terracotta", x + 22, y + 18, Paint.withAlpha(Theme.ink(), fade), false);
+        g.text(font, "启动服务、复制房间码或直接连接", x + 22, y + 33, Paint.withAlpha(Theme.inkSoft(), fade), false);
 
         int ix = x + 22;
         int iy = inputY();
-        Paint.roundRect(g, ix, iy, inputW(), 22, 7, Paint.withAlpha(0xFFFFFF, (int) ((focused ? 26 : 14) * t)));
+        Paint.roundRect(g, ix, iy, inputW(), 22, 7, light
+                ? Paint.withAlpha(0xFFFFFF, Math.round((focused ? 235 : 190) * t))
+                : Paint.withAlpha(0xFFFFFF, (int) ((focused ? 26 : 14) * t)));
+        if (light) Paint.stroke(g, ix, iy, inputW(), 22, 7, Paint.withAlpha(Theme.line(), (int) ((focused ? 70 : 25) * t)));
         if (focused) Paint.roundRect(g, ix, iy + 21, inputW(), 1, 1, Paint.withAlpha(accent, 200));
         String text = input.toString();
         String shown = text.isEmpty() ? "房间码 或 127.0.0.1:25565" : text;
-        g.text(font, shown, ix + 8, iy + 7, Paint.withAlpha(text.isEmpty() ? 0x6E857E : 0xEAF3EE, fade), false);
+        g.text(font, shown, ix + 8, iy + 7, Paint.withAlpha(text.isEmpty() ? Theme.inkMuted() : Theme.ink(), fade), false);
         if (focused && (Util.getMillis() / 500) % 2 == 0) {
             int caretX = ix + 8 + font.width(text);
             g.fill(caretX + 1, iy + 6, caretX + 2, iy + 17, Paint.withAlpha(accent, fade));
@@ -541,13 +545,15 @@ public final class LanScreen extends Screen {
             int bx = buttonX(i);
             int by = buttonY();
             boolean hover = inBox(mouseX, mouseY, bx, by, buttonW(), 20);
-            Paint.roundRect(g, bx, by, buttonW(), 20, 8,
-                    Paint.withAlpha(0xFFFFFF, (int) ((hover ? 34 : 18) * t)));
+            Paint.roundRect(g, bx, by, buttonW(), 20, 8, light
+                    ? Paint.withAlpha(hover ? 0xD7E5DE : 0xE6EFEA, Math.round(240 * t))
+                    : Paint.withAlpha(0xFFFFFF, (int) ((hover ? 34 : 18) * t)));
+            if (light) Paint.stroke(g, bx, by, buttonW(), 20, 8, Paint.withAlpha(Theme.line(), 24));
             String label = i == 0
                     ? (TerracottaDownload.running() ? "下载中…" : (terracotta != null ? "启动陶瓦" : BUTTONS[i]))
                     : BUTTONS[i];
             g.text(font, label, bx + (buttonW() - font.width(label)) / 2, by + 6,
-                    Paint.withAlpha(hover ? 0xF0F8F4 : 0xD3E0DA, fade), false);
+                    Paint.withAlpha(hover ? Theme.ink() : Theme.inkSoft(), fade), false);
         }
 
         int sy = buttonY() + 34;
@@ -556,7 +562,9 @@ public final class LanScreen extends Screen {
             int bx = x + 22;
             int by = buttonY() + 28;
             int bw = inputW();
-            Paint.roundRect(g, bx, by, bw, 8, 4, Paint.withAlpha(0xFFFFFF, (int) (18 * t)));
+            Paint.roundRect(g, bx, by, bw, 8, 4, light
+                    ? Paint.withAlpha(Theme.line(), (int) (18 * t))
+                    : Paint.withAlpha(0xFFFFFF, (int) (18 * t)));
             float pr = TerracottaDownload.progress();
             int barColor = Paint.withAlpha(accent, (int) (230 * t));
             if (pr >= 0) {
@@ -577,17 +585,18 @@ public final class LanScreen extends Screen {
             if (!sp.isEmpty()) info.append(" ， ").append(sp);
             String via = TerracottaDownload.via();
             if (!via.isEmpty()) info.append(" ， ").append(via);
-            g.text(font, info.toString(), bx, by + 12, Paint.withAlpha(0x9FB3AC, fade), false);
+            g.text(font, info.toString(), bx, by + 12, Paint.withAlpha(Theme.inkMuted(), fade), false);
             sy = by + 28;
         }
         for (String line : wrap(status, inputW())) {
             if (sy > y + CARD_H - 34) break;
-            g.text(font, line, x + 22, sy, Paint.withAlpha(statusColor, fade), false);
+            g.text(font, line, x + 22, sy, Paint.withAlpha(light
+                    ? Paint.mix(statusColor & 0xFFFFFF, 0x000000, 0.45f) : statusColor, fade), false);
             sy += 11;
         }
 
         String path = terracotta == null ? "未安装，点击「下载陶瓦」安装到游戏目录" : terracotta.getAbsolutePath();
-        g.text(font, shorten(path, inputW()), x + 22, y + CARD_H - 20, Paint.withAlpha(0x5E736C, fade), false);
+        g.text(font, shorten(path, inputW()), x + 22, y + CARD_H - 20, Paint.withAlpha(Theme.inkMuted(), fade), false);
     }
 
     private String shorten(String s, int max) {
@@ -641,6 +650,11 @@ public final class LanScreen extends Screen {
             }
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean wantsTextInput() {
+        return focused;
     }
 
     @Override

@@ -15,6 +15,11 @@ import net.minecraft.client.gui.screens.Screen;
  */
 final class ImeGate {
 
+    /** 自绘输入框的界面自己报告“现在要收键盘文字”，不依赖 Screen.getFocused()。 */
+    interface TextInputOwner {
+        boolean wantsTextInput();
+    }
+
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("xiaolizi-companion");
     private static boolean textWasFocused = true;
     private static long savedIme = -1L;
@@ -27,7 +32,8 @@ final class ImeGate {
             boolean focused = false;
             Screen screen = mc.gui.screen();
             if (screen != null) {
-                focused = screen.getFocused() instanceof EditBox;
+                focused = screen.getFocused() instanceof EditBox
+                        || (screen instanceof TextInputOwner owner && owner.wantsTextInput());
             }
             if (focused != textWasFocused) {
                 textWasFocused = focused;

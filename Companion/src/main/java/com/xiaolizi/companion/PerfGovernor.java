@@ -41,7 +41,7 @@ public final class PerfGovernor {
 
     /** 每 tick 调用，内部自己按秒采样。 */
     public static void tick(Minecraft mc) {
-        if (Extreme.enabled()) return;
+        if (Extreme.enabled() || SuperExtreme.enabled()) return;
         if (mc == null || mc.options == null) return;
         if (!CompanionConfig.perfAuto()) {
             if (level > 0) {

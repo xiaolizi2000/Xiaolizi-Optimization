@@ -76,7 +76,7 @@ public final class ChatLogScreen extends GlassScreen {
             String empty = ChatArchive.currentFile() == null
                     ? "进入世界后开始记录" : "还没有聊天，先在里面说两句";
             g.text(font, empty, contentX() + (contentW() - font.width(empty)) / 2,
-                    listTop() + 30, Paint.withAlpha(0x7C918C, fade()), false);
+                    listTop() + 30, Paint.withAlpha(Theme.inkMuted(), fade()), false);
         }
         String me = mc.getUser() == null ? "" : mc.getUser().getName();
         for (int i = 0; i < count; i++) {
@@ -87,15 +87,15 @@ public final class ChatLogScreen extends GlassScreen {
                     && mouseY >= y && mouseY < y + CHAT_ROW_H - 2;
             Glass.row(g, contentX(), y, contentW(), CHAT_ROW_H - 2, accent(), hover, anim());
             g.text(font, e.clock(), contentX() + 10, y + 4,
-                    Paint.withAlpha(0x728983, fade()), false);
-            int nameColor = e.system() ? 0x8FA39C
-                    : (e.sender().equalsIgnoreCase(me) ? accent() : 0xCBE8DC);
+                    Paint.withAlpha(Theme.inkMuted(), fade()), false);
+            int nameColor = e.system() ? Theme.inkMuted()
+                    : (e.sender().equalsIgnoreCase(me) ? accent() : Theme.inkSoft());
             g.text(font, fit(e.sender(), 90), contentX() + 68, y + 4,
                     Paint.withAlpha(nameColor, fade()), false);
             List<String> lines = wrap(e.content(), contentW() - 20, 2);
             for (int line = 0; line < lines.size(); line++) {
                 g.text(font, lines.get(line), contentX() + 10, y + 14 + line * 9,
-                        Paint.withAlpha(e.system() ? 0xAABDB6 : 0xE4EFE9, fade()), false);
+                        Paint.withAlpha(e.system() ? 0xAABDB6 : Theme.ink(), fade()), false);
             }
         }
         endListClip(g);
@@ -121,11 +121,11 @@ public final class ChatLogScreen extends GlassScreen {
 
         int hintMax = Math.max(20, exportX - contentX() - 8);
         g.text(font, fit(status, hintMax), contentX(), footerY + 9,
-                Paint.withAlpha(0x738883, f), false);
+                Paint.withAlpha(Theme.inkMuted(), f), false);
         String right = count + " 条";
         if (font.width(right) + 8 < openX - contentX()) {
             g.text(font, right, openX - 8 - font.width(right), footerY + 9,
-                    Paint.withAlpha(0x6F857F, f), false);
+                    Paint.withAlpha(Theme.inkMuted(), f), false);
         }
     }
 

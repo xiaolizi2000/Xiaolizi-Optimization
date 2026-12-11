@@ -46,9 +46,10 @@ public final class CompanionScreen extends GlassScreen {
 
         // 徽标区
         Paint.grassBlock(g, contentX(), panelY() + 16, 20, f);
-        g.text(font, "XIAOLIZI'S LAUNCHER", contentX() + 30, panelY() + 16, Paint.withAlpha(0xF4FAF6, f), false);
+        g.text(font, "XIAOLIZI'S LAUNCHER", contentX() + 30, panelY() + 16,
+                Paint.withAlpha(Theme.ink(), f), false);
         g.text(font, "启动器伴侣，v" + XiaoliziCompanion.VERSION, contentX() + 30, panelY() + 29,
-                Paint.withAlpha(0x7C918C, f), false);
+                Paint.withAlpha(Theme.inkSoft(), f), false);
 
         String status = LauncherInfo.detected ? "已读取启动器档案" : "未读取启动器档案";
         int statusColor = LauncherInfo.detected ? accent() : 0xE0A23C;
@@ -85,8 +86,8 @@ public final class CompanionScreen extends GlassScreen {
                     && mouseX >= contentX() && mouseX <= contentX() + w;
             if (hover) Glass.row(g, contentX(), ry, w, rh - 2, accent(), true, t);
             int ty = ry + Math.max(0, (rh - 2 - 9) / 2);
-            g.text(font, rows[i][0], contentX() + 12, ty, Paint.withAlpha(0x7C918C, f), false);
-            g.text(font, rows[i][1], contentX() + vx, ty, Paint.withAlpha(0xE7F0EB, f), false);
+            g.text(font, rows[i][0], contentX() + 12, ty, Paint.withAlpha(Theme.inkMuted(), f), false);
+            g.text(font, rows[i][1], contentX() + vx, ty, Paint.withAlpha(Theme.ink(), f), false);
         }
         endListClip(g);
         drawScrollbar(g, rows.length);

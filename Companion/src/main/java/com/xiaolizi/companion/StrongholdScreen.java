@@ -17,6 +17,8 @@ import java.util.List;
 public final class StrongholdScreen extends GlassScreen {
 
     private static final int ROW_H = 30;
+    private String notice;
+    private long noticeAt;
 
     public StrongholdScreen(Screen parent) {
         super(Component.literal("要塞定位"), parent);
@@ -36,8 +38,10 @@ public final class StrongholdScreen extends GlassScreen {
         int f = fade();
         clampScroll(6);
 
-        drawHeader(g, "要塞定位", "先确认方向，再在两个整百坐标点投掷末影珍珠求交",
-                StrongholdLocator.hasEstimate() ? "已定位" : "引导中");
+        String status = System.currentTimeMillis() - noticeAt < 2500 && notice != null
+                ? notice
+                : StrongholdLocator.hasEstimate() ? "已定位" : "引导中";
+        drawHeader(g, "要塞定位", "先确认方向，再在两个整百坐标点投掷末影珍珠求交", status);
 
         List<StrongholdLocator.Ray> rays = StrongholdLocator.rays();
         beginListClip(g);
@@ -95,16 +99,16 @@ public final class StrongholdScreen extends GlassScreen {
             }
             int ty = ry + 4;
             g.text(font, title, contentX() + 12, ty,
-                    Paint.withAlpha(hover ? 0xF6FCF8 : 0xDCE8E2, f), false);
-            int color = i == 4 && StrongholdLocator.hasEstimate() ? accent() : 0x92A8A1;
+                    Paint.withAlpha(hover ? Theme.ink() : Theme.ink(), f), false);
+            int color = i == 4 && StrongholdLocator.hasEstimate() ? accent() : Theme.inkSoft();
             g.text(font, value, contentX() + w - 12 - font.width(value), ty,
                     Paint.withAlpha(hover ? accent() : color, f), false);
-            g.text(font, sub, contentX() + 12, ty + 12, Paint.withAlpha(0x6F847E, f), false);
+            g.text(font, sub, contentX() + 12, ty + 12, Paint.withAlpha(Theme.inkMuted(), f), false);
         }
         endListClip(g);
         drawScrollbar(g, 6);
 
-        drawFooter(g, "先朝要塞方向投第一颗，再到第二个整百点附近投第二颗，按 Esc 返回", null);
+        drawFooter(g, "点行复制坐标 · 最后一行重新选点 · Esc 返回", null);
     }
 
     private String where(Minecraft mc, int x, int z, String tail) {
@@ -135,16 +139,51 @@ public final class StrongholdScreen extends GlassScreen {
 
     private void click(int index) {
         Minecraft mc = Minecraft.getInstance();
+        List<StrongholdLocator.Ray> rays = StrongholdLocator.rays();
         switch (index) {
             case 0, 2 -> {
                 StrongholdLocator.Point p = index == 0 ? StrongholdLocator.point1() : StrongholdLocator.point2();
-                if (p != null && mc.keyboardHandler != null) {
-                    mc.keyboardHandler.setClipboard("X " + p.x + " Z " + p.z);
+                if (p == null) {
+                    notice("还没有这个点");
+                    return;
                 }
+                copy(mc, "X " + p.x + " Z " + p.z);
+                notice("已复制坐标");
             }
-            case 5 -> StrongholdLocator.replan(mc);
+            case 1, 3 -> {
+                StrongholdLocator.Ray r = index == 1 ? (rays.isEmpty() ? null : rays.get(0))
+                        : (rays.size() < 2 ? null : rays.get(1));
+                if (r == null) {
+                    notice("还没有这条投掷记录");
+                    return;
+                }
+                copy(mc, String.format("X %.0f Z %.0f 偏航 %.0f°",
+                        r.x, r.z, r.yaw()));
+                notice("已复制投掷记录");
+            }
+            case 4 -> {
+                if (!StrongholdLocator.hasEstimate()) {
+                    notice("还没有交点");
+                    return;
+                }
+                copy(mc, String.format("X %.0f Z %.0f", StrongholdLocator.x(), StrongholdLocator.z()));
+                notice("已复制定位结果");
+            }
+            case 5 -> {
+                StrongholdLocator.replan(mc);
+                notice("已重新选点");
+            }
             default -> {
             }
         }
+    }
+
+    private static void copy(Minecraft mc, String text) {
+        if (mc.keyboardHandler != null) mc.keyboardHandler.setClipboard(text);
+    }
+
+    private void notice(String text) {
+        notice = text;
+        noticeAt = System.currentTimeMillis();
     }
 }

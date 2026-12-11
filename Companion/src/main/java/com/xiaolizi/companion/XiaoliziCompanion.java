@@ -49,12 +49,27 @@ public final class XiaoliziCompanion {
     private static KeyMapping mapKey;
     /** 聊天记录：J 打开，和聊天栏右上角的「聊天记录」按钮等价。 */
     private static KeyMapping chatLogKey;
+    private static KeyMapping copyCoordsKey;
+    private static KeyMapping stackKey;
+    private static KeyMapping blinkKey;
+    private static KeyMapping browserKey;
+    private static KeyMapping studioKey;
+    /** 游戏内下载器：O 打开，后台继续。 */
+    private static KeyMapping downloadKey;
+    /** 录像：世界里按 R 开始/停止，空闲时按 R 打开录像列表。 */
+    private static KeyMapping replayKey;
     /** 客户端自己记一份连锁状态，只为了提示文字；真正的判定在服务端。 */
     private static boolean chainClientOn;
     /** 按键绑定里属于本模组自己的分组，不再塞进「杂项 / 其它」。 */
     private static KeyMapping.Category keyCategory;
     private static boolean musicLoaded;
     private static boolean mapLoadAttempted;
+    private static boolean browserTested;
+    private static boolean studioTested;
+    private static boolean downloadTested;
+    /** 录像自检：进世界 5 秒后开录，8 秒后自动保存并打开列表。 */
+    private static int replayTestTicks = -1;
+    private static boolean replayTestStarted;
     /** 本次进世界是否已经自动开过播，退出世界后归零。 */
     private static boolean autoPlayedInWorld;
     /** 是否正处在原版制作人员名单（《Alpha（credits）》）里，本地音乐要让位。 */
@@ -76,6 +91,7 @@ public final class XiaoliziCompanion {
     private static long lastScreenLog;
 
     public XiaoliziCompanion(IEventBus modBus, ModContainer container) {
+        try {
         CompanionConfig.load();
         // NeoForge 模组配置：主题在「视频」页里
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, CompanionClientConfig.SPEC);
@@ -121,14 +137,32 @@ public final class XiaoliziCompanion {
                 InputConstants.KEY_M, keyCategory);
         chatLogKey = new KeyMapping("key.xiaolizicompanion.chatlog", InputConstants.Type.KEYBOARD,
                 InputConstants.KEY_J, keyCategory);
+        copyCoordsKey = new KeyMapping("key.xiaolizicompanion.copycoords", InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_K, keyCategory);
+        stackKey = new KeyMapping("key.xiaolizicompanion.stack", InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_P, keyCategory);
+        studioKey = new KeyMapping("key.xiaolizicompanion.studio", InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_N, keyCategory);
+        downloadKey = new KeyMapping("key.xiaolizicompanion.download", InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_O, keyCategory);
+        replayKey = new KeyMapping("key.xiaolizicompanion.replay", InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_R, keyCategory);
         modBus.addListener(this::onRegisterKeys);
         modBus.addListener(ThirstSystem::register);
+        // 尸体：独立实体 + 自建静态模型，不受 Fresh Move / Fresh Animations 驱动
+        CorpseSystem.register(modBus);
+        // 堆叠上限提高 + 武器装备可叠 + 爆掉自动换新
+        GearStackSystem.register(modBus);
+        modBus.addListener(CorpseRenderer::register);
+        modBus.addListener(PlayerAnimationClient::addLayers);
         NeoForge.EVENT_BUS.addListener(ChainMiner::onBreak);
         NeoForge.EVENT_BUS.addListener(ThirstSystem::tick);
         NeoForge.EVENT_BUS.addListener(ThirstSystem::onRightClickBlock);
         NeoForge.EVENT_BUS.addListener(ThirstSystem::onPlayerLogout);
         NeoForge.EVENT_BUS.addListener(ThirstSystem::onPlayerRespawn);
         NeoForge.EVENT_BUS.addListener(this::onRegisterServerCommands);
+        NeoForge.EVENT_BUS.addListener(QolExtras::onDeath);
+        NeoForge.EVENT_BUS.addListener(QolExtras::onRegisterCommands);
         NeoForge.EVENT_BUS.addListener(this::onScreenRenderPre);
         NeoForge.EVENT_BUS.addListener(this::onScreenRender);
         NeoForge.EVENT_BUS.addListener(InputFeedback::onScreenKey);
@@ -156,6 +190,11 @@ public final class XiaoliziCompanion {
         NeoForge.EVENT_BUS.addListener(this::onClientLoggingIn);
         NeoForge.EVENT_BUS.addListener(this::onClientStopping);
         MusicPlayer.requestFadeIn(3.0f, 0L);
+        } catch (Throwable t) {
+            System.out.println("[xl-init] 构造失败: " + t);
+            t.printStackTrace(System.out);
+            throw t;
+        }
     }
 
     /** 进世界：如果这时候才起播（自动播放），从静音升上来。 */
@@ -185,7 +224,8 @@ public final class XiaoliziCompanion {
     private static boolean isOurs(KeyMapping m) {
         return m != null && (m == panelKey || m == settingsKey || m == lanKey
                 || m == creditsKey || m == toolboxKey || m == musicKey || m == musicNextKey
-                || m == chainKey || m == chatLogKey);
+                || m == chainKey || m == chatLogKey || m == studioKey || m == copyCoordsKey
+                || m == stackKey || m == blinkKey || m == browserKey || m == downloadKey);
     }
 
     /** 读 KeyMapping 里那个 protected 的 key 字段（拿不到就返回 -1）。 */
@@ -386,6 +426,12 @@ public final class XiaoliziCompanion {
         if (materialSelectKey != null) event.register(materialSelectKey);
         if (mapKey != null) event.register(mapKey);
         if (chatLogKey != null) event.register(chatLogKey);
+        if (copyCoordsKey != null) event.register(copyCoordsKey);
+        if (stackKey != null) event.register(stackKey);
+        if (blinkKey != null) event.register(blinkKey);
+        if (browserKey != null) event.register(browserKey);
+        if (studioKey != null) event.register(studioKey);
+        if (downloadKey != null) event.register(downloadKey);
     }
 
     /** 工作台界面里"合成箭头"正下方那枚拆解按钮（跟着面板真实坐标走，配方书展开也不会跑偏）。 */
@@ -532,6 +578,11 @@ public final class XiaoliziCompanion {
     private void onScreenClick(ScreenEvent.MouseButtonPressed.Pre event) {
         try {
             net.minecraft.client.gui.screens.Screen sc = event.getScreen();
+            if (event.getButton() == 1 && BackButton.ours(sc)
+                    && BackButton.click(sc, event.getMouseX(), event.getMouseY())) {
+                event.setCanceled(true);
+                return;
+            }
             if (sc instanceof net.minecraft.client.gui.screens.ChatScreen) {
                 if (event.getButton() == 0
                         && ImeCandidates.click(event.getMouseX(), event.getMouseY())) {
@@ -544,6 +595,16 @@ public final class XiaoliziCompanion {
                 return;
             }
             if (sc instanceof net.minecraft.client.gui.screens.TitleScreen) {
+                if (event.getButton() == 1 && ModuleDock.click(sc, event.getMouseX(), event.getMouseY())) {
+                    event.setCanceled(true);
+                    return;
+                }
+                // 音量按钮和向上弹出的滑块要优先吃掉点击
+                if (event.getButton() == 1
+                        && MusicHud.volumeClick(event.getMouseX(), event.getMouseY())) {
+                    event.setCanceled(true);
+                    return;
+                }
                 // 先看是不是要拖歌词：歌词可能正好压在按钮上
                 if (event.getButton() == 1
                         && MusicHud.lyricDragStart(event.getMouseX(), event.getMouseY())) {
@@ -584,6 +645,14 @@ public final class XiaoliziCompanion {
     /** 标题屏：按住歌词拖着走，松手写进配置。 */
     private void onScreenDrag(ScreenEvent.MouseDragged.Pre event) {
         try {
+            if (MusicHud.volumeDragging()) {
+                net.minecraft.client.gui.screens.Screen sc = event.getScreen();
+                if (sc instanceof net.minecraft.client.gui.screens.TitleScreen) {
+                    MusicHud.volumeDrag(event.getMouseX(), event.getMouseY());
+                    event.setCanceled(true);
+                    return;
+                }
+            }
             if (!MusicHud.dragging()) return;
             net.minecraft.client.gui.screens.Screen sc = event.getScreen();
             if (!(sc instanceof net.minecraft.client.gui.screens.TitleScreen)) return;
@@ -595,6 +664,11 @@ public final class XiaoliziCompanion {
 
     private void onScreenRelease(ScreenEvent.MouseButtonReleased.Pre event) {
         try {
+            if (MusicHud.volumeDragging()) {
+                MusicHud.volumeDragEnd();
+                event.setCanceled(true);
+                return;
+            }
             if (!MusicHud.dragging()) return;
             MusicHud.lyricDragEnd();
             event.setCanceled(true);
@@ -604,6 +678,11 @@ public final class XiaoliziCompanion {
 
     /** 仅处理显式前缀的词典输入；英文斜杠指令和普通聊天继续交给原版。 */
     private void onClientChat(net.neoforged.neoforge.client.event.ClientChatEvent event) {
+        // 聊天里以 # 开头：交给 AI，绝不发到服务器
+        if (AiChat.handle(event.getMessage())) {
+            event.setCanceled(true);
+            return;
+        }
         if (ChineseCommands.handle(event.getMessage())) {
             event.setCanceled(true);
         }
@@ -618,6 +697,7 @@ public final class XiaoliziCompanion {
                 return;
             }
             HudOverlay.render(event.getGuiGraphics(), Minecraft.getInstance());
+            ReplayRecorder.renderHud(event.getGuiGraphics(), Minecraft.getInstance());
             if (Minecraft.getInstance().gui.screen() == null) {
                 try {
                     if (CompanionConfig.thirstHudEnabled()) {
@@ -702,7 +782,9 @@ public final class XiaoliziCompanion {
             if (sc instanceof net.minecraft.client.gui.screens.TitleScreen) {
                 MusicHud.renderTitle(event.getGuiGraphics(), Minecraft.getInstance(),
                         event.getMouseX(), event.getMouseY());
+                ModuleDock.render(event.getGuiGraphics(), sc, event.getMouseX(), event.getMouseY());
                 RpgTitleLayout.renderFooter(sc, event.getGuiGraphics());
+                TitleClock.render(event.getGuiGraphics(), sc);
             }
             if (sc instanceof net.minecraft.client.gui.screens.inventory.CraftingScreen) {
                 drawCraftSalvage(event.getGuiGraphics(), sc, event.getMouseX(), event.getMouseY());
@@ -717,6 +799,10 @@ public final class XiaoliziCompanion {
             EasterEggs.render(event.getGuiGraphics());
             // 界面里的输入反馈：涟漪、按键徽标、光标圈。HUD 隐藏时这里仍要能画。
             InputFeedback.renderScreen(event.getGuiGraphics(), event.getMouseX(), event.getMouseY());
+            // 每个自绘界面统一一枚“返回”，位置避开标题和工具栏
+            if (BackButton.ours(sc)) {
+                BackButton.draw(event.getGuiGraphics(), sc, event.getMouseX(), event.getMouseY());
+            }
             // 纸娃娃只在游戏内（无界面）由 onRenderGui 画，这里不再叠到界面上
             if (!CompanionConfig.badgeEnabled()) return;
             TitleBadge.render(event.getScreen(), event.getGuiGraphics(),
@@ -751,6 +837,16 @@ public final class XiaoliziCompanion {
             if (sc instanceof net.minecraft.client.gui.screens.ChatScreen chat
                     && key == InputConstants.KEY_TAB && CommandHints.completeHash(chat)) {
                 event.setCanceled(true);
+                return;
+            }
+            // 空格暂停/继续音乐：输入框、聊天栏里让位给打字
+            boolean typing = sc instanceof net.minecraft.client.gui.screens.ChatScreen
+                    || sc.getFocused() instanceof net.minecraft.client.gui.components.EditBox
+                    || (sc instanceof ImeGate.TextInputOwner owner && owner.wantsTextInput());
+            if (key == InputConstants.KEY_SPACE && !typing
+                    && MusicPlayer.enabled() && MusicPlayer.count() > 0) {
+                event.setCanceled(true);
+                MusicPlayer.toggle();
                 return;
             }
             if ((sc instanceof net.minecraft.client.gui.screens.TitleScreen || sc instanceof GlassScreen)
@@ -800,6 +896,49 @@ public final class XiaoliziCompanion {
             if (chatLogKey != null && chatLogKey.matches(event.getKeyEvent())) {
                 while (chatLogKey.consumeClick()) {
                     ChatLogScreen.open(parentScreen());
+                }
+            }
+            if (copyCoordsKey != null && copyCoordsKey.matches(event.getKeyEvent())) {
+                while (copyCoordsKey.consumeClick()) QolExtras.copyCoords(Minecraft.getInstance());
+            }
+            if (stackKey != null && stackKey.matches(event.getKeyEvent())) {
+                while (stackKey.consumeClick()) {
+                    Minecraft mcStack = Minecraft.getInstance();
+                    if (mcStack.player != null && mcStack.getConnection() != null) {
+                        mcStack.getConnection().sendCommand("xlstack");
+                    }
+                }
+            }
+            if (blinkKey != null && blinkKey.matches(event.getKeyEvent())) {
+                while (blinkKey.consumeClick()) {
+                    if (Minecraft.getInstance().player != null) {
+                        Minecraft.getInstance().setScreenAndShow(new BlinkEditorScreen(parentScreen()));
+                    }
+                }
+            }
+            if (browserKey != null && browserKey.matches(event.getKeyEvent())) {
+                while (browserKey.consumeClick()) {
+                    ChromeBrowserScreen.open(parentScreen());
+                }
+            }
+            if (studioKey != null && studioKey.matches(event.getKeyEvent())) {
+                while (studioKey.consumeClick()) {
+                    StudioScreen.open(parentScreen());
+                }
+            }
+            if (downloadKey != null && downloadKey.matches(event.getKeyEvent())) {
+                while (downloadKey.consumeClick()) {
+                    Minecraft.getInstance().setScreenAndShow(new DownloaderScreen(parentScreen()));
+                }
+            }
+            if (replayKey != null && replayKey.matches(event.getKeyEvent())) {
+                while (replayKey.consumeClick()) {
+                    Minecraft mcReplay = Minecraft.getInstance();
+                    if (ReplayRecorder.recording()) {
+                        ReplayRecorder.stop(mcReplay);
+                    } else {
+                        mcReplay.setScreenAndShow(new ReplayScreen(parentScreen()));
+                    }
                 }
             }
             MusicKeys.handle(event.getKey());
@@ -857,7 +996,9 @@ public final class XiaoliziCompanion {
     private void onScreenInit(ScreenEvent.Init.Post event) {
         try {
             net.minecraft.client.gui.screens.Screen sc = event.getScreen();
-            RpgTitleLayout.setTitleScreenActive(sc instanceof net.minecraft.client.gui.screens.TitleScreen);
+            boolean titleTakeover = sc instanceof net.minecraft.client.gui.screens.TitleScreen
+                    && RpgTitleLayout.shouldTakeOver(sc);
+            RpgTitleLayout.setTitleScreenActive(titleTakeover);
             if (sc instanceof net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen) {
                 fitAccessibilityOptions(sc);
                 return;
@@ -876,7 +1017,7 @@ public final class XiaoliziCompanion {
                 addChatLogButton(event, sc);
                 return;
             }
-            if (!(sc instanceof net.minecraft.client.gui.screens.TitleScreen)) return;
+            if (!titleTakeover) return;
             addTitleSettingsButton(event, sc);
             RpgTitleLayout.arrange(sc);
             openDebug(sc);
@@ -1199,7 +1340,12 @@ public final class XiaoliziCompanion {
                 }
             } else if ("panel".equalsIgnoreCase(which)) {
                 Minecraft.getInstance().setScreenAndShow(new CompanionScreen(sc));
-            } else if ("settings".equalsIgnoreCase(which)) {                Minecraft.getInstance().setScreenAndShow(new CompanionSettingsScreen(sc));
+            } else if ("settings".equalsIgnoreCase(which)) {
+                Minecraft.getInstance().setScreenAndShow(new CompanionSettingsScreen(sc));
+            } else if ("ai".equalsIgnoreCase(which)) {
+                Minecraft.getInstance().setScreenAndShow(new AiSettingsScreen(sc));
+            } else if ("replay".equalsIgnoreCase(which) || "record".equalsIgnoreCase(which)) {
+                Minecraft.getInstance().setScreenAndShow(new ReplayScreen(sc));
             } else if (which.toLowerCase(java.util.Locale.ROOT).startsWith("online")) {
                 int c0 = which.indexOf(':');
                 if (c0 > 0) OnlineMusicScreen.autoQuery = which.substring(c0 + 1).trim();
@@ -1426,6 +1572,38 @@ public final class XiaoliziCompanion {
 
     private void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
+        Downloader.tick();
+        String downloadNotice = Downloader.takeNotice();
+        if (downloadNotice != null && mc.gui != null) {
+            try {
+                mc.gui.chatListener().handleSystemMessage(Component.literal("[Xiaolizi] " + downloadNotice), false);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (System.getProperty("xl.browser.test") != null && !browserTested
+                && mc.level == null && sessionSeconds() > 25L) {
+            browserTested = true;
+            String url = System.getProperty("xl.browser.test", "https://example.com/");
+            ChromeBrowserScreen.openDebug(url.startsWith("http") ? url : "https://example.com/");
+        }
+        if (System.getProperty("xl.studio.test") != null && !studioTested
+                && mc.level == null && sessionSeconds() > 25L) {
+            studioTested = true;
+            String sample = System.getProperty("xl.studio.sample",
+                    "C:\\Users\\Administrator\\Desktop\\Companion录制素材\\02_工具箱F7.mp4");
+            try {
+                StudioScreen.openDemo(java.nio.file.Path.of(sample));
+            } catch (Throwable ignored) {
+            }
+        }
+        if (System.getProperty("xl.download.test") != null && !downloadTested
+                && mc.level == null && sessionSeconds() > 8L) {
+            downloadTested = true;
+            try {
+                mc.setScreenAndShow(new DownloaderScreen(null));
+            } catch (Throwable ignored) {
+            }
+        }
         if (!mapLoadAttempted) {
             mapLoadAttempted = true;
             try {
@@ -1533,6 +1711,22 @@ public final class XiaoliziCompanion {
             pendingTicks = 0;
         }
         HudOverlay.tick(mc);
+        ReplayRecorder.tick(mc);
+        if (System.getProperty("xl.replay.test") != null) {
+            if (replayTestTicks < 0) replayTestTicks = 0;
+            if (mc.player != null && !ReplayRecorder.recording()) {
+                replayTestTicks++;
+                if (!replayTestStarted && replayTestTicks > 100) {
+                    replayTestStarted = true;
+                    ReplayRecorder.start(mc);
+                }
+            }
+            if (ReplayRecorder.recording() && ReplayRecorder.elapsedMs() > 8000L) {
+                ReplayRecorder.stop(mc);
+                mc.setScreenAndShow(new ReplayScreen(null));
+            }
+        }
+        try { QolExtras.tick(mc); } catch (Throwable ignored) { }
         try {
             ExpeditionJournal.tick(mc);
             expeditionTickWarned = false;
@@ -1561,6 +1755,7 @@ public final class XiaoliziCompanion {
             PerfGovernor.tick(mc);
         RenderRange.tick(mc);
         Extreme.tick(mc);
+        SuperExtreme.tick(mc);
         // 伽马值：配置里改了就立刻套到原版选项上（不动原版设置界面时也不会被反复覆盖）
         try {
             double g = CompanionClientConfig.GAMMA.get();
@@ -1807,6 +2002,11 @@ public final class XiaoliziCompanion {
                         ctx.getSource().sendSystemMessage(Component.literal("§7[xl] 读种子失败：" + t));
                         return 0;
                     }
+                }))
+                .then(Commands.literal("ai").executes(ctx -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    mc.execute(() -> mc.setScreenAndShow(new AiSettingsScreen(parentScreen())));
+                    return 1;
                 }))
                 .then(Commands.literal("settings").executes(ctx -> {
                     Minecraft mc = Minecraft.getInstance();

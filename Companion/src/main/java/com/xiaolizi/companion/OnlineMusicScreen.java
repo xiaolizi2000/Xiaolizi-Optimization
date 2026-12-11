@@ -22,7 +22,7 @@ import java.util.List;
  * <p>来源是网易云的公开试听：不用登录、不保存账号，只放它对外开放的那些歌；
  * 要会员的会标一个"会员"，点了会提示放不了。也可以直接粘贴 mp3 直链当网络电台放。</p>
  */
-public final class OnlineMusicScreen extends GlassScreen {
+public final class OnlineMusicScreen extends GlassScreen implements ImeGate.TextInputOwner {
 
     private static final int ROW_H = 26;
     /** 搜索框那一条占的高度（含和列表之间的空隙）。 */
@@ -35,7 +35,9 @@ public final class OnlineMusicScreen extends GlassScreen {
     private String status = "输入关键词后回车搜索";
     private String notice = "";
     private long noticeAt;
-    private long playingId = -1;
+    private String playingId = "";
+    private String pendingId = "";
+    private long playSeq;
     private final ScrollBar bar = new ScrollBar();
 
     /** 自检用：debug.screen=online:关键词 打开后自动搜一次。 */
@@ -66,7 +68,7 @@ public final class OnlineMusicScreen extends GlassScreen {
                 Component.literal("在线音乐搜索"));
         box.setMaxLength(160);
         box.setBordered(false);
-        box.setTextColor(0xE9F2EE);
+        box.setTextColor(Theme.ink());
         box.setHint(Component.literal("输入歌名、歌手，或粘贴歌曲链接"));
         box.setFocused(true);
         String q = autoQuery;
@@ -88,11 +90,11 @@ public final class OnlineMusicScreen extends GlassScreen {
         int x = contentX();
         int w = contentW();
 
-        drawHeader(g, "在线音乐", "网易云音乐，仅提供公开试听曲目", busy ? "正在解析…" : status);
+        drawHeader(g, "在线音乐", "歌曲客优先，网易云补源，自动换到可播版本", busy ? "正在解析…" : status);
 
         // 搜索框：一条深色圆角底，框本身去掉边框，看着像同一个抽屉里的输入行
-        Paint.roundRect(g, x, listTop() + 3, w, 26, 8, Paint.withAlpha(0x1B2422, (int) (215 * t)));
-        Paint.roundRect(g, x, listTop() + 27, w, 1, 0, Paint.withAlpha(0xFFFFFF, (int) (24 * t)));
+        Paint.roundRect(g, x, listTop() + 3, w, 26, 8, Paint.withAlpha(Theme.field(), (int) (215 * t)));
+        Paint.roundRect(g, x, listTop() + 27, w, 1, 0, Paint.withAlpha(Theme.line(), (int) (Theme.mixAlpha(24, 40) * t)));
         // 26.3 里 EditBox 的文字走 ActiveTextCollector，直接拉它的渲染会把字吞掉，
         // 所以只拿它记输入状态，画面自己画（光标按 500ms 闪）。
         drawBoxText(g, x, w, f);
@@ -114,7 +116,7 @@ public final class OnlineMusicScreen extends GlassScreen {
         }
 
         if (songs.isEmpty() && !busy) {
-            g.text(font, "暂无结果，输入关键词后回车搜索", x + 14, top + 10, Paint.withAlpha(0x9CB0A8, f), false);
+            g.text(font, "暂无结果，输入关键词后回车搜索", x + 14, top + 10, Paint.withAlpha(Theme.inkMuted(), f), false);
         }
 
         if (maxScroll() > 1) {
@@ -122,7 +124,7 @@ public final class OnlineMusicScreen extends GlassScreen {
             int trackH = viewH();
             int barH = Math.max(18, (int) (trackH * (double) trackH / (songs.size() * ROW_H)));
             int barY = top + (int) ((trackH - barH) * (scroll / maxScroll()));
-            Paint.roundRect(g, trackX, top, 4, trackH, 2, Paint.withAlpha(0xFFFFFF, 22));
+            Paint.roundRect(g, trackX, top, 4, trackH, 2, Paint.withAlpha(Theme.pick(0xFFFFFF, 0x17211D), Theme.mixAlpha(22, 40)));
             int bw = bar.dragging() ? 6 : 4;
             Paint.roundRect(g, trackX + (4 - bw) / 2, barY, bw, barH, 3,
                     Paint.withAlpha(accent(), bar.dragging() ? 255 : 205));
@@ -142,12 +144,12 @@ public final class OnlineMusicScreen extends GlassScreen {
         int ty = listTop() + 11;
         boolean blink = (Util.getMillis() / 500) % 2 == 0;
         if (value.isEmpty()) {
-            g.text(font, "输入歌名、歌手，或粘贴歌曲链接", tx, ty, Paint.withAlpha(0x6F837D, f), false);
+            g.text(font, "输入歌名、歌手，或粘贴歌曲链接", tx, ty, Paint.withAlpha(Theme.inkMuted(), f), false);
             if (blink) g.fill(tx, ty - 1, tx + 1, ty + 9, Paint.withAlpha(accent(), f));
             return;
         }
         String shown = fit(value, w - 28);
-        g.text(font, shown, tx, ty, Paint.withAlpha(0xE9F2EE, f), false);
+        g.text(font, shown, tx, ty, Paint.withAlpha(Theme.ink(), f), false);
         if (blink) {
             int cw = font.width(shown);
             g.fill(tx + cw + 1, ty - 1, tx + cw + 2, ty + 9, Paint.withAlpha(accent(), f));
@@ -157,31 +159,33 @@ public final class OnlineMusicScreen extends GlassScreen {
     private void drawRow(GuiGraphicsExtractor g, OnlineMusic.Song s, int i, int y,
                          int x, int w, int mouseX, int mouseY, float t) {
         boolean hover = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + ROW_H - 3;
-        boolean now = s.id() == playingId;
-        Glass.row(g, x, y + 1, w, ROW_H - 4, accent(), hover || now, t);
+        boolean now = s.id().equals(playingId);
+        boolean pending = s.id().equals(pendingId);
+        Glass.row(g, x, y + 1, w, ROW_H - 4, accent(), hover || now || pending, t);
 
         int f = fade();
-        // 左边一个小序号/播放标记
-        String mark = now ? "▶" : String.format("%02d", i + 1);
-        g.text(font, mark, x + 10, y + 7, Paint.withAlpha(now ? accent() : (hover ? 0xD8E6E0 : 0x6F837D), f), false);
+        // 左边一个小序号/播放标记；正在解析时显示省略号，点下去立刻有反馈
+        String mark = pending ? "…" : now ? "▶" : String.format("%02d", i + 1);
+        g.text(font, mark, x + 10, y + 7, Paint.withAlpha(now || pending ? accent() : (hover ? Theme.inkSoft() : Theme.inkMuted()), f), false);
 
         int durW = font.width(s.clock());
         int rightX = x + w - 12 - durW;
-        String tag = s.vip() ? "会员" : "";
+        String tag = s.source().label() + (s.vip() ? " 会员" : "");
         int tagW = tag.isEmpty() ? 0 : font.width(tag) + 8;
         int nameMax = rightX - tagW - (x + 34) - 8;
 
         g.text(font, fit(s.name(), Math.max(24, nameMax)), x + 32, y + 6,
-                Paint.withAlpha(now ? accent() : 0xE9F2EE, f), false);
+                Paint.withAlpha(now || pending ? accent() : Theme.ink(), f), false);
         String sub = s.artist() + (s.album().isEmpty() ? "" : "，" + s.album());
         g.text(font, fit(sub, Math.max(24, nameMax)), x + 32, y + 15,
-                Paint.withAlpha(0x8FA39D, f), false);
+                Paint.withAlpha(Theme.inkMuted(), f), false);
 
         if (!tag.isEmpty()) {
-            Paint.roundRect(g, rightX - tagW, y + 6, tagW, 10, 3, Paint.withAlpha(0x6C7F79, (int) (120 * t)));
-            g.text(font, tag, rightX - tagW + 4, y + 8, Paint.withAlpha(0xD9E6E1, f), false);
+            Paint.roundRect(g, rightX - tagW, y + 6, tagW, 10, 3,
+                    Paint.withAlpha(Theme.pick(0x6C7F79, 0xD8E3DE), (int) (120 * t)));
+            g.text(font, tag, rightX - tagW + 4, y + 8, Paint.withAlpha(Theme.inkSoft(), f), false);
         }
-        g.text(font, s.clock(), rightX, y + 8, Paint.withAlpha(0x9BAFA9, f), false);
+        g.text(font, s.clock(), rightX, y + 8, Paint.withAlpha(Theme.inkMuted(), f), false);
     }
 
     /** 按像素宽截断，末尾补省略号。 */
@@ -204,7 +208,8 @@ public final class OnlineMusicScreen extends GlassScreen {
         if (text.isEmpty() || busy) return;
         long id = OnlineMusic.songIdOf(text);
         if (id > 0) {
-            playSong(new OnlineMusic.Song(id, "网易云 " + id, "", "", 0, false));
+            playSong(new OnlineMusic.Song(String.valueOf(id), OnlineMusic.Source.NETEASE,
+                    "网易云 " + id, "", "", 0, false));
             return;
         }
         String low = text.toLowerCase(java.util.Locale.ROOT);
@@ -269,9 +274,12 @@ public final class OnlineMusicScreen extends GlassScreen {
     }
 
     private void playSong(OnlineMusic.Song s) {
-        if (busy) return;
+        long seq = ++playSeq;
+        pendingId = s.id();
         busy = true;
         status = "正在解析音频…";
+        notice = "正在解析：" + s.name();
+        noticeAt = Util.getMillis();
         Thread t = new Thread(() -> {
             MusicPlayer.Track track = null;
             String err = null;
@@ -284,14 +292,21 @@ public final class OnlineMusicScreen extends GlassScreen {
             String error = err;
             Minecraft mc = Minecraft.getInstance();
             if (mc != null) mc.execute(() -> {
+                if (seq != playSeq) return;
                 busy = false;
+                pendingId = "";
                 if (ready == null) {
                     status = "无法播放：" + error;
                     notice = status;
                     noticeAt = Util.getMillis();
                     return;
                 }
-                MusicPlayer.playOnline(ready);
+                if (!MusicPlayer.playOnline(ready)) {
+                    status = "无法播放：" + ready.title();
+                    notice = status;
+                    noticeAt = Util.getMillis();
+                    return;
+                }
                 playingId = s.id();
                 status = "正在播放";
                 notice = "正在播放：" + s.name();
@@ -303,7 +318,8 @@ public final class OnlineMusicScreen extends GlassScreen {
     }
 
     private void playUrl(String url) {
-        if (busy) return;
+        long seq = ++playSeq;
+        pendingId = "";
         busy = true;
         status = "正在连接…";
         Thread t = new Thread(() -> {
@@ -318,13 +334,15 @@ public final class OnlineMusicScreen extends GlassScreen {
             String error = err;
             Minecraft mc = Minecraft.getInstance();
             if (mc != null) mc.execute(() -> {
+                if (seq != playSeq) return;
                 busy = false;
+                pendingId = "";
                 if (ready == null) {
                     status = "无法播放该地址：" + error;
                     return;
                 }
                 MusicPlayer.playOnline(ready);
-                playingId = -1;
+                playingId = "";
                 status = "正在播放网络音频";
                 notice = "正在播放：" + ready.title();
                 noticeAt = Util.getMillis();
@@ -335,6 +353,11 @@ public final class OnlineMusicScreen extends GlassScreen {
     }
 
     // ------------------------------------------------------------ 输入
+
+    @Override
+    public boolean wantsTextInput() {
+        return box != null;
+    }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
@@ -376,7 +399,7 @@ public final class OnlineMusicScreen extends GlassScreen {
                 if (idx >= 0 && idx < songs.size()) {
                     OnlineMusic.Song s = songs.get(idx);
                     if (s.vip()) {
-                        notice = s.name() + " 需会员，将尝试公开试听";
+                        notice = s.name() + " 需会员，将自动换源";
                         noticeAt = Util.getMillis();
                     }
                     playSong(s);

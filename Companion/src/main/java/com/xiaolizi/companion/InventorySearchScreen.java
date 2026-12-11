@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Locale;
 
 /** Read-only inventory search by translated item name or registry identifier. */
-public final class InventorySearchScreen extends GlassScreen {
+public final class InventorySearchScreen extends GlassScreen implements ImeGate.TextInputOwner {
 
     private static final int ROW_H = 24;
     private final List<Entry> results = new ArrayList<>();
@@ -38,7 +38,7 @@ public final class InventorySearchScreen extends GlassScreen {
                 Component.literal("搜索物品"));
         box.setMaxLength(80);
         box.setBordered(false);
-        box.setTextColor(0xE9F2EE);
+        box.setTextColor(Theme.ink());
         box.setHint(Component.literal("输入名称或 minecraft:item_id"));
         box.setFocused(true);
         refresh();
@@ -78,11 +78,11 @@ public final class InventorySearchScreen extends GlassScreen {
         drawHeader(g, "背包物品搜索", "只读搜索，不移动或修改物品", results.size() + " 组");
         int x = contentX();
         int w = contentW();
-        Paint.roundRect(g, x, listTop() + 3, w, 26, 8, Paint.withAlpha(0x1B2422, 215));
+        Paint.roundRect(g, x, listTop() + 3, w, 26, 8, Paint.withAlpha(Theme.field(), 215));
         String value = box == null ? "" : box.getValue();
         String shown = value.isEmpty() ? "输入名称或 minecraft:item_id" : value;
         g.text(font, shown, x + 12, listTop() + 11,
-                Paint.withAlpha(value.isEmpty() ? 0x6F837D : 0xE9F2EE, fade()), false);
+                Paint.withAlpha(value.isEmpty() ? Theme.inkMuted() : Theme.ink(), fade()), false);
 
         int top = listTop() + 34;
         int bottom = listBottom();
@@ -98,9 +98,9 @@ public final class InventorySearchScreen extends GlassScreen {
             Glass.row(g, x, y, w, ROW_H - 2, accent(), hover, anim());
             String label = entry.name() + " ×" + entry.count();
             g.text(font, fit(label, w - 24), x + 10, y + 3,
-                    Paint.withAlpha(hover ? 0xF6FCF8 : 0xDCE8E2, fade()), false);
+                    Paint.withAlpha(hover ? Theme.ink() : Theme.ink(), fade()), false);
             g.text(font, fit(entry.id() + "，槽位 " + entry.slot(), w - 24), x + 10, y + 13,
-                    Paint.withAlpha(0x7F938C, fade()), false);
+                    Paint.withAlpha(Theme.inkMuted(), fade()), false);
         }
         g.disableScissor();
         String footer = Util.getMillis() - noticeAt < 4000 ? notice : "点击条目复制物品 ID，输入可即时筛选";
@@ -115,6 +115,11 @@ public final class InventorySearchScreen extends GlassScreen {
             out.append(text.charAt(i));
         }
         return out + "…";
+    }
+
+    @Override
+    public boolean wantsTextInput() {
+        return box != null;
     }
 
     @Override

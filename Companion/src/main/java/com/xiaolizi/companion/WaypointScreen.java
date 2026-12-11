@@ -65,9 +65,9 @@ public final class WaypointScreen extends GlassScreen {
                         navigation(point, mc));
             }
             g.text(font, title, contentX() + 12, y + 4,
-                    Paint.withAlpha(hover ? 0xF6FCF8 : 0xDCE8E2, fade()), false);
+                    Paint.withAlpha(hover ? Theme.ink() : Theme.ink(), fade()), false);
             g.text(font, fit(detail, contentW() - 24), contentX() + 12, y + 16,
-                    Paint.withAlpha(0x7F938C, fade()), false);
+                    Paint.withAlpha(Theme.inkMuted(), fade()), false);
         }
         drawFooter(g, status, points.size() + "/32，左键导航 / 双击复制 / 右键删除");
     }

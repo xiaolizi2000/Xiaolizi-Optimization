@@ -141,7 +141,8 @@ public final class XiaoliziMapScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        g.fill(0, 0, width, height, 0xD90C1114);
+        boolean light = Theme.light();
+        g.fill(0, 0, width, height, light ? 0xD9EFF4F1 : 0xD90C1114);
         canvasSize = Math.max(48, Math.min(width - 28, height - 78));
         canvasSize = Math.min(canvasSize, 640);
         canvasX = (width - canvasSize) / 2;
@@ -152,21 +153,27 @@ public final class XiaoliziMapScreen extends Screen {
         drawContextMenu(g, mouseX, mouseY);
         String dimensionLabel = dimension.isEmpty() ? "未进入世界" : dimension;
         g.text(font, "Xiaolizi 地图，" + dimensionLabel + "，半径 " + radius + " 格",
-                12, Math.max(4, canvasY - 15), 0xFFE7F0EB, true);
+                12, Math.max(4, canvasY - 15), Theme.ink(), true);
         String footer = status + "，地点 " + XiaoliziMap.markers(dimension).size()
                 + " 个，笔迹 " + XiaoliziMap.pointCount() + " 点";
-        g.text(font, fit(footer, width - 24), 12, height - 17, 0xFFD0DED7, true);
+        g.text(font, fit(footer, width - 24), 12, height - 17, Theme.inkMuted(), true);
     }
 
     private void drawMap(GuiGraphicsExtractor g) {
         Minecraft mc = Minecraft.getInstance();
+        boolean light = Theme.light();
         int f = 3;
-        g.fill(canvasX - f, canvasY - f, canvasX + canvasSize + f, canvasY + canvasSize + f, 0xFF05090B);
-        g.fill(canvasX - 2, canvasY - 2, canvasX + canvasSize + 2, canvasY + canvasSize + 2, 0xFF6E7F78);
-        g.fill(canvasX - 1, canvasY - 1, canvasX + canvasSize + 1, canvasY + canvasSize + 1, 0xFF1A2224);
+        g.fill(canvasX - f, canvasY - f, canvasX + canvasSize + f, canvasY + canvasSize + f,
+                light ? 0xDDE7E2 : 0xFF05090B);
+        g.fill(canvasX - 2, canvasY - 2, canvasX + canvasSize + 2, canvasY + canvasSize + 2,
+                light ? 0xB9C7C0 : 0xFF6E7F78);
+        g.fill(canvasX - 1, canvasY - 1, canvasX + canvasSize + 1, canvasY + canvasSize + 1,
+                light ? 0xF2F6F4 : 0xFF1A2224);
         if (mc.player == null || mc.level == null) {
-            g.fill(canvasX, canvasY, canvasX + canvasSize, canvasY + canvasSize, 0xFF20282B);
-            g.centeredText(font, "进入世界后显示已加载地形", width / 2, canvasY + canvasSize / 2, 0xFFE0EAE5);
+            g.fill(canvasX, canvasY, canvasX + canvasSize, canvasY + canvasSize,
+                    light ? 0xF7FAF8 : 0xFF20282B);
+            g.centeredText(font, "进入世界后显示已加载地形", width / 2, canvasY + canvasSize / 2,
+                    light ? Theme.inkSoft() : 0xFFE0EAE5);
             return;
         }
         dimension = mc.level.dimension().toString();
@@ -193,6 +200,7 @@ public final class XiaoliziMapScreen extends Screen {
     }
 
     private void drawToolbar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        boolean light = Theme.light();
         String[] labels = {"颜色 " + XiaoliziMap.colorName(), "标记当前位置", "撤销笔迹",
                 "清空笔迹", "导出 PNG", "删除地点", "传送/导航", drawMode ? "画图 ✓" : "画图",
                 predictMode ? "预测 ✓" : "预测"};
@@ -218,18 +226,21 @@ public final class XiaoliziMapScreen extends Screen {
             boolean hover = mouseX >= x && mouseX <= x + buttonWidth && mouseY >= y && mouseY <= y + rowHeight;
             buttonHover[i] += ((hover ? 1f : 0f) - buttonHover[i]) * step;
             float amount = buttonHover[i];
-            int fill = Paint.mix(i == 7 && drawMode || i == 8 && predictMode ? 0x2E6B4C : 0x282F2C,
-                    0x426B58, amount);
-            int alpha = Math.round(205 + 32 * amount);
+            boolean active = (i == 7 && drawMode) || (i == 8 && predictMode);
+            int fill = light
+                    ? Paint.mix(active ? 0xD5E7DD : 0xE9F0EC, active ? 0xC4DDD1 : 0xDCE9E3, amount)
+                    : Paint.mix(active ? 0x2E6B4C : 0x282F2C, 0x426B58, amount);
+            int alpha = light ? 245 : Math.round(205 + 32 * amount);
             Paint.roundRect(g, x, y - Math.round(amount), buttonWidth, rowHeight, 5,
                     Paint.withAlpha(fill, alpha));
-            Paint.stroke(g, x, y - Math.round(amount), buttonWidth, rowHeight, 5,
-                    Paint.withAlpha(Paint.mix(0x8DA59A, 0xDBF4E8, amount), Math.round(102 + 102 * amount)));
-            if (amount > 0.02f) {
+            Paint.stroke(g, x, y - Math.round(amount), buttonWidth, rowHeight, 5, light
+                    ? Paint.withAlpha(Theme.line(), Math.round(30 + 30 * amount))
+                    : Paint.withAlpha(Paint.mix(0x8DA59A, 0xDBF4E8, amount), Math.round(102 + 102 * amount)));
+            if (!light && amount > 0.02f) {
                 Paint.roundRect(g, x + 5, y + 2, Math.round((buttonWidth - 10) * amount), 1, 1,
                         Paint.withAlpha(0xFFFFFF, Math.round(70 * amount)));
             }
-            g.text(font, labels[i], x + 6, y + 5, 0xFFF0F7F2, false);
+            g.text(font, labels[i], x + 6, y + 5, Theme.ink(), false);
             x += buttonWidth + 4;
         }
         canvasY = Math.max(canvasY, y + rowHeight + 6);
@@ -334,8 +345,8 @@ public final class XiaoliziMapScreen extends Screen {
                     if (mc.player == null) {
                         status = "请先进入世界再导出";
                     } else {
-                        Path output = XiaoliziMap.exportPng(mc.player.blockPosition().getX(),
-                                mc.player.blockPosition().getZ(), radius);
+                        Path output = XiaoliziMap.exportPng(
+                                (int) Math.floor(viewCenterX), (int) Math.floor(viewCenterZ), radius);
                         status = "地图已导出：" + output;
                     }
                 }
@@ -395,6 +406,7 @@ public final class XiaoliziMapScreen extends Screen {
 
     private void drawContextMenu(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (!menuOpen) return;
+        boolean light = Theme.light();
         String[] items = contextLabels();
         int w = 104;
         int row = 17;
@@ -402,13 +414,14 @@ public final class XiaoliziMapScreen extends Screen {
         int x = Math.max(4, Math.min(menuX, width - w - 4));
         int y = Math.max(4, Math.min(menuY, height - h - 4));
         Paint.shadow(g, x, y, w, h, 6, 70);
-        Paint.roundRect(g, x, y, w, h, 6, 0xF21A2225);
-        Paint.stroke(g, x, y, w, h, 6, 0xB06E7F78);
+        Paint.roundRect(g, x, y, w, h, 6, light ? 0xFBFFFFFF : 0xF21A2225);
+        if (light) Paint.stroke(g, x, y, w, h, 6, Paint.withAlpha(Theme.line(), 45));
+        else Paint.stroke(g, x, y, w, h, 6, 0xB06E7F78);
         for (int i = 0; i < items.length; i++) {
             int iy = y + 3 + i * row;
             boolean hover = mouseX >= x + 3 && mouseX <= x + w - 3 && mouseY >= iy && mouseY < iy + row;
-            if (hover) Paint.roundRect(g, x + 3, iy, w - 6, row - 1, 4, 0x663E5C4D);
-            g.text(font, items[i], x + 10, iy + 5, hover ? 0xFFFFFFFF : 0xFFDCE8E1, false);
+            if (hover) Paint.roundRect(g, x + 3, iy, w - 6, row - 1, 4, light ? 0xE0EBE5 : 0x663E5C4D);
+            g.text(font, items[i], x + 10, iy + 5, hover ? Theme.ink() : Theme.inkSoft(), false);
         }
     }
 

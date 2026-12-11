@@ -108,12 +108,12 @@ public final class LauncherInfo {
     /** 启动器主题色（ARGB）。没有就用 Xiaolizi 默认的多巴胺绿。 */
     public static int accentColor() {
         int themed = Theme.accentOrZero();
-        if (themed != 0) return 0xFF000000 | themed;
+        if (themed != 0) return Theme.tintAccent(0xFF000000 | themed);
         String override = CompanionConfig.accentOverride();
         int rgb = parseHex(override);
         if (rgb == 0) rgb = parseHex(accentHex);
         if (rgb == 0) rgb = 0x1FC97A;
-        return 0xFF000000 | rgb;
+        return Theme.tintAccent(0xFF000000 | rgb);
     }
 
     public static int parseHex(String hex) {

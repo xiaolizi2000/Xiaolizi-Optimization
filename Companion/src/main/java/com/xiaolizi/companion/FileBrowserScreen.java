@@ -264,7 +264,8 @@ public final class FileBrowserScreen extends GlassScreen {
     private void drawMenu(GuiGraphicsExtractor g, int mouseX, int mouseY) {
         if (menu == null) return;
         int mh = menu.length * 16 + 8;
-        Paint.roundRect(g, menuX, menuY, menuW, mh, 6, 0xF00C1513);
+        Paint.roundRect(g, menuX, menuY, menuW, mh, 6,
+                Paint.withAlpha(Theme.pick(0x0C1513, 0xFFFFFF), Theme.mixAlpha(240, 255)));
         Paint.stroke(g, menuX, menuY, menuW, mh, 6, Paint.withAlpha(accent(), 120));
         for (int i = 0; i < menu.length; i++) {
             int iy = menuY + 4 + i * 16;
@@ -272,7 +273,7 @@ public final class FileBrowserScreen extends GlassScreen {
                     && mouseY >= iy && mouseY <= iy + 15;
             if (hov) Paint.roundRect(g, menuX + 2, iy, menuW - 4, 15, 3, Paint.withAlpha(accent(), 90));
             g.text(font, menu[i], menuX + 9, iy + 4,
-                    Paint.withAlpha(hov ? 0xF6FCF8 : 0xD3E0DA, fade()), false);
+                    Paint.withAlpha(hov ? Theme.ink() : Theme.inkSoft(), fade()), false);
         }
     }
 
@@ -303,8 +304,8 @@ public final class FileBrowserScreen extends GlassScreen {
         scroll = Math.max(0, Math.min(maxScroll(), scroll));
 
         if (rows.isEmpty()) {
-            g.text(font, "此文件夹为空", x + 6, listTop() + 8, Paint.withAlpha(0x9CB0A8, f), false);
-            g.text(font, "可将文件拖入以复制到此处", x + 6, listTop() + 22, Paint.withAlpha(0x7C918C, f), false);
+            g.text(font, "此文件夹为空", x + 6, listTop() + 8, Paint.withAlpha(Theme.inkMuted(), f), false);
+            g.text(font, "可将文件拖入以复制到此处", x + 6, listTop() + 22, Paint.withAlpha(Theme.inkMuted(), f), false);
         }
 
         int y = (int) (listTop() - scroll);
@@ -355,7 +356,7 @@ public final class FileBrowserScreen extends GlassScreen {
             Paint.roundRect(g, x, y, w, 14, 4,
                     Paint.withAlpha(hover ? accent() : 0xFFFFFF, hover ? 90 : 20));
             g.text(font, CHIPS[i], x + 6, y + 3,
-                    Paint.withAlpha(hover ? 0xF6FCF8 : 0xB9CBC4, f), false);
+                    Paint.withAlpha(hover ? Theme.ink() : Theme.inkSoft(), f), false);
             x += w + 4;
         }
     }
@@ -369,7 +370,7 @@ public final class FileBrowserScreen extends GlassScreen {
         int trackH = viewH();
         int barH = Math.max(18, (int) (trackH * (double) trackH / (rows.size() * ROW_H)));
         int barY = listTop() + (int) ((trackH - barH) * (scroll / maxScroll()));
-        Paint.roundRect(g, trackX, listTop(), 4, trackH, 2, Paint.withAlpha(0xFFFFFF, 22));
+        Paint.roundRect(g, trackX, listTop(), 4, trackH, 2, Paint.withAlpha(Theme.pick(0xFFFFFF, 0x17211D), Theme.mixAlpha(22, 40)));
         int bw = bar.dragging() ? 6 : 4;
         Paint.roundRect(g, trackX + (4 - bw) / 2, barY, bw, barH, 3,
                 Paint.withAlpha(accent(), bar.dragging() ? 255 : 205));
@@ -384,9 +385,12 @@ public final class FileBrowserScreen extends GlassScreen {
         String name = e.file().getName() + (e.dir() ? "/" : "");
         String tag = tagOf(e);
         int tagW = font.width(tag);
-        int tagColor = e.dir() ? 0x8FA79E : (isMp3(e.file()) ? 0x7FD8A8 : 0x74877F);
-        int nameColor = e.dir() ? (hover ? 0xF6FCF8 : 0xDCE8E2)
-                : (isMp3(e.file()) ? (hover ? 0xFFE7A3 : 0x8FE3B8) : (hover ? 0xF6FCF8 : 0xAFC1BA));
+        int tagColor = e.dir() ? Theme.inkMuted()
+                : (isMp3(e.file()) ? Theme.pick(0x7FD8A8, 0x0F6B49) : Theme.inkMuted());
+        int nameColor = e.dir() ? Theme.ink()
+                : (isMp3(e.file())
+                ? (hover ? Theme.pick(0xFFE7A3, 0x8A5A00) : Theme.pick(0x8FE3B8, 0x147A52))
+                : (hover ? Theme.ink() : Theme.inkSoft()));
 
         int iconX = x + 9;
         int iconY = y + 6;
@@ -395,7 +399,8 @@ public final class FileBrowserScreen extends GlassScreen {
             Paint.roundRect(g, iconX, iconY, 5, 3, 1, Paint.withAlpha(accent(), hover ? 255 : 215));
         } else {
             Paint.roundRect(g, iconX + 1, iconY - 1, 9, 11, 1,
-                    Paint.withAlpha(isMp3(e.file()) ? 0x8FE3B8 : 0xC9DAD3, hover ? 255 : 190));
+                    Paint.withAlpha(isMp3(e.file()) ? Theme.pick(0x8FE3B8, 0x147A52) : Theme.inkSoft(),
+                            hover ? 255 : 190));
         }
 
         String shown = fitTail(name, Math.max(20, w - 26 - tagW - 12));

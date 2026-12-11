@@ -48,6 +48,17 @@ public final class UltimateCustomScreen extends GlassScreen {
     private final List<Item> items = new ArrayList<>();
     private int settingCount;
     private int pressedRow = -1;
+    private String notice;
+    private long noticeAt;
+
+    private void notice(String text) {
+        notice = text;
+        noticeAt = System.currentTimeMillis();
+    }
+
+    private String noticeText() {
+        return notice != null && System.currentTimeMillis() - noticeAt < 2600 ? notice : "改完立即生效";
+    }
 
     public UltimateCustomScreen() {
         this(null);
@@ -60,6 +71,9 @@ public final class UltimateCustomScreen extends GlassScreen {
 
     private void buildItems() {
         section("外观");
+        add("浅色模式", Theme::lightLabel, Theme::toggleLight);
+        add("简洁模式", Theme::simpleLabel, Theme::toggleSimple);
+        add("语言", I18n::langName, I18n::cycle);
         add("主题", Theme::label, Theme::cycle);
         add("界面风格", Theme::styleLabel, Theme::toggleStyle);
         add("强调色", CompanionConfig::accentLabel, UltimateCustomScreen::cycleAccent);
@@ -175,6 +189,7 @@ public final class UltimateCustomScreen extends GlassScreen {
             Extreme.toggle();
             if (!Extreme.enabled()) Extreme.tick(Minecraft.getInstance());
         });
+        add("超高速", () -> onOff(SuperExtreme.enabled()), SuperExtreme::toggle);
         add("目标帧率", () -> CompanionConfig.perfTarget() + " FPS",
                 () -> CompanionConfig.setPerfTarget(next(CompanionConfig.perfTarget(), PERF_TARGET_STEPS)));
         add("最低视距", () -> CompanionConfig.perfMinRender() + " 区块",
@@ -239,14 +254,16 @@ public final class UltimateCustomScreen extends GlassScreen {
                     && mouseY >= ry && mouseY <= ry + ROW_H - 2;
             Glass.row(g, contentX(), ry, w, ROW_H - 2, accent(), hover, t);
             g.text(font, item.label(), contentX() + 12, ty,
-                    Paint.withAlpha(hover ? 0xF6FCF8 : 0xDCE8E2, f), false);
+                    Paint.withAlpha(Theme.ink(), f), false);
             String value = fit(item.value().get(), Math.max(40, w / 2));
             int rightEdge = contentX() + w - 12;
-            g.text(font, value, rightEdge - font.width(value), ty, Paint.withAlpha(accent(), f), false);
+            g.text(font, value, rightEdge - font.width(value), ty,
+                    Paint.withAlpha(Theme.pick(accent() & 0xFFFFFF,
+                            Paint.mix(accent() & 0xFFFFFF, 0x000000, 0.38f)), f), false);
         }
         endListClip(g);
         drawScrollbar(g, items.size());
-        drawFooter(g, "单击切换 · 滚轮翻页 · Esc 返回", "改完立即生效");
+        drawFooter(g, "单击切换 · 滚轮翻页 · Esc 返回", noticeText());
     }
 
     private int hitRow(double mx, double my) {
@@ -379,18 +396,25 @@ public final class UltimateCustomScreen extends GlassScreen {
     }
 
     private void pickTitleBackground() {
+        notice("正在打开选择框…");
         TitleBackgroundPicker.open(file -> {
-            if (file == null) return;
+            if (file == null) {
+                String err = TitleBackgroundPicker.lastError();
+                notice(err == null ? "已取消选择背景" : err);
+                return;
+            }
             String name = file.getName();
             int dot = name.lastIndexOf('.');
             String extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
             if (!Set.of("png", "jpg", "jpeg", "bmp", "mp4").contains(extension)) {
                 LOG.warn("[xl-title] 不支持的标题背景文件：{}", file.getAbsolutePath());
+                notice("仅支持 PNG / JPG / BMP / MP4");
                 return;
             }
             CompanionClientConfig.TITLE_BACKGROUND.set(file.getAbsolutePath());
             saveTitle();
             TitleBackground.deactivate();
+            notice("标题背景已更新");
         });
     }
 
@@ -510,11 +534,19 @@ public final class UltimateCustomScreen extends GlassScreen {
     }
 
     private void pickMusicFolder() {
+        notice("正在打开选择框…");
         MusicPicker.openFolder(f -> {
-            if (f == null) return;
+            if (f == null) {
+                String err = MusicPicker.lastError();
+                notice(err == null ? "已取消选择文件夹" : err);
+                return;
+            }
             if (MusicPlayer.setFolder(f)) {
                 if (MusicPlayer.count() > 0) MusicPlayer.playAt(0);
                 MusicHud.reopenCard();
+                notice("音乐目录已更新");
+            } else {
+                notice("这个文件夹不能用");
             }
         });
     }

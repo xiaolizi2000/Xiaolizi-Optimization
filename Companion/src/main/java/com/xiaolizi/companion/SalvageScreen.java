@@ -108,7 +108,7 @@ public final class SalvageScreen extends GlassScreen {
         if (scroll > maxScroll()) scroll = maxScroll();
 
         if (entries.isEmpty()) {
-            g.text(font, "背包中没有可拆解的物品。", x + 6, top + 10, Paint.withAlpha(0x9CB0A8, f), false);
+            g.text(font, "背包中没有可拆解的物品。", x + 6, top + 10, Paint.withAlpha(Theme.inkMuted(), f), false);
         }
 
         int y = (int) (top - scroll);
@@ -129,7 +129,7 @@ public final class SalvageScreen extends GlassScreen {
             int trackH = viewH();
             int barH = Math.max(18, (int) (trackH * (double) trackH / (entries.size() * ROW_H)));
             int barY = top + (int) ((trackH - barH) * (scroll / maxScroll()));
-            Paint.roundRect(g, trackX, top, 4, trackH, 2, Paint.withAlpha(0xFFFFFF, 22));
+            Paint.roundRect(g, trackX, top, 4, trackH, 2, Paint.withAlpha(Theme.pick(0xFFFFFF, 0x17211D), Theme.mixAlpha(22, 40)));
             int bw = bar.dragging() ? 6 : 4;
             Paint.roundRect(g, trackX + (4 - bw) / 2, barY, bw, barH, 3,
                     Paint.withAlpha(accent(), bar.dragging() ? 255 : 205));
@@ -150,7 +150,7 @@ public final class SalvageScreen extends GlassScreen {
         g.item(e.proto(), x + 7, y + 7);
         g.itemDecorations(font, e.proto(), x + 7, y + 7);
         String name = e.proto().getHoverName().getString() + " ×" + e.total();
-        g.text(font, name, x + 29, y + 5, Paint.withAlpha(0xE9F2EE, fade()), false);
+        g.text(font, name, x + 29, y + 5, Paint.withAlpha(Theme.ink(), fade()), false);
         StringBuilder sb = new StringBuilder();
         for (SalvageRules.Out o : SalvageRules.salvageOf(e.proto())) {
             if (sb.length() > 0) sb.append(" + ");
@@ -160,10 +160,10 @@ public final class SalvageScreen extends GlassScreen {
         if (font.width(out) > w - 74) {
             out = font.plainSubstrByWidth(out, w - 78) + "…";
         }
-        g.text(font, out, x + 29, y + 16, Paint.withAlpha(0x8FB0A4, fade()), false);
+        g.text(font, out, x + 29, y + 16, Paint.withAlpha(Theme.inkMuted(), fade()), false);
         String act = "拆解";
         g.text(font, act, x + w - 12 - font.width(act), y + 10,
-                Paint.withAlpha(hover ? accent() : 0x7F948F, fade()), false);
+                Paint.withAlpha(hover ? accent() : Theme.inkMuted(), fade()), false);
     }
 
     private final ScrollBar bar = new ScrollBar();

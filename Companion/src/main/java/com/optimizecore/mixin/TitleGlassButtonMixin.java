@@ -3,6 +3,7 @@ package com.optimizecore.mixin;
 import com.xiaolizi.companion.CompanionClientConfig;
 import com.xiaolizi.companion.Paint;
 import com.xiaolizi.companion.RpgTitleLayout;
+import com.xiaolizi.companion.Theme;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -28,11 +29,12 @@ public abstract class TitleGlassButtonMixin {
         boolean highlighted = button.isHoveredOrFocused();
 
         Paint.roundRect(graphics, x, y, width, height, 5,
-                Paint.withAlpha(highlighted ? 0x31464A : 0x182126, highlighted ? Math.min(235, alpha + 24) : alpha));
+                Paint.withAlpha(highlighted ? Theme.pick(0x31464A, 0x5F7D70) : Theme.pick(0x182126, 0x93AA9F),
+                        highlighted ? Math.min(235, alpha + 24) : alpha));
         Paint.roundRect(graphics, x + 1, y + 1, width - 2, Math.max(1, height / 3), 4,
                 Paint.withAlpha(0xFFFFFF, highlighted ? 34 : 18));
         Paint.stroke(graphics, x, y, width, height, 5,
-                Paint.withAlpha(highlighted ? 0xD7F8E8 : 0xC5D8D1, highlighted ? 170 : 96));
+                Paint.withAlpha(Theme.pick(0xC5D8D1, 0xE8F4EE), highlighted ? 170 : 96));
         callback.cancel();
     }
 }

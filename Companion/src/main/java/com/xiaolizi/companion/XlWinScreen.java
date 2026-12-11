@@ -70,8 +70,9 @@ public class XlWinScreen extends WinScreen {
         int h = ph();
         int r = Math.min(RADIUS, Math.min(w / 2, h / 2));
 
+        boolean light = Theme.light();
         // 全屏内容背后一律挡死：原来 α130 会透出传送门和玩家，现在到 255
-        g.fill(0, 0, this.width, this.height, Paint.withAlpha(0x05090A, (int) (255 * t)));
+        g.fill(0, 0, this.width, this.height, Paint.withAlpha(light ? 0xEFF4F1 : 0x05090A, (int) (255 * t)));
 
         int body = Paint.withAlpha(Theme.panelBody(), (int) (252 * t));
         if (h > r * 2) g.fill(x, y + r, x + w, y + h - r, body);
@@ -81,7 +82,7 @@ public class XlWinScreen extends WinScreen {
             g.fill(x + ins, y + h - 1 - i, x + w - ins, y + h - i, body);
         }
 
-        int edge = Paint.withAlpha(0xFFFFFF, (int) (24 * t));
+        int edge = Paint.withAlpha(light ? 0x17211D : 0xFFFFFF, (int) ((light ? 55 : 24) * t));
         g.fill(x, y + r, x + 1, y + h - r, edge);
         g.fill(x + w - 1, y + r, x + w, y + h - r, edge);
         g.fill(x + r, y, x + w - r, y + 1, edge);

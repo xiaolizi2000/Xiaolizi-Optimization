@@ -85,14 +85,14 @@ public final class ExpeditionScreen extends GlassScreen {
             detail = fit(detail, contentW() - 20);
             int color = i >= ACTION_COUNT && i < ACTION_COUNT + checklistLabels.size()
                     && checklist.getOrDefault(checklistLabels.get(i - ACTION_COUNT), false)
-                    ? 0xFF8EE0B0 : 0xFFE2ECE6;
+                    ? Theme.pick(0xFF8EE0B0, 0x147A52) : Theme.ink();
             g.text(font, title, contentX() + 10, y + 3, Paint.withAlpha(color, fade()), false);
             if (rh >= 24 && !detail.isEmpty()) {
-                g.text(font, detail, contentX() + 10, y + 14, Paint.withAlpha(0x879991, fade()), false);
+                g.text(font, detail, contentX() + 10, y + 14, Paint.withAlpha(Theme.inkMuted(), fade()), false);
             } else if (!detail.isEmpty() && i < ACTION_COUNT) {
                 int detailX = contentX() + 10 + font.width(title) + 10;
                 g.text(font, fit(detail, contentX() + contentW() - 8 - detailX), detailX, y + 3,
-                        Paint.withAlpha(0x879991, fade()), false);
+                        Paint.withAlpha(Theme.inkMuted(), fade()), false);
             }
         }
         endListClip(g);

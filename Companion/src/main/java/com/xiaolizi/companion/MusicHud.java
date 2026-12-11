@@ -30,6 +30,23 @@ public final class MusicHud {
     private MusicHud() {
     }
 
+    private static int inkA(int a) {
+        return Paint.withAlpha(Theme.ink(), a);
+    }
+
+    private static int softA(int a) {
+        return Paint.withAlpha(Theme.inkSoft(), a);
+    }
+
+    private static int mutedA(int a) {
+        return Paint.withAlpha(Theme.inkMuted(), a);
+    }
+
+    private static int cardFill(float alpha01) {
+        float t = Math.max(0f, Math.min(1f, alpha01));
+        return Paint.withAlpha(Theme.surfaceSoft(), Math.round(Theme.mixAlpha(215, 238) * t));
+    }
+
     // ------------------------------------------------------------ 游戏内
 
     /** 游戏内：原版经验条位置，彩虹进度 + 两侧时间（灰底）+ 右下歌名。 */
@@ -51,8 +68,8 @@ public final class MusicHud {
         double p = MusicPlayer.progress();
 
         // 原版那层：外面 1px 深色描边，里面半透明黑底
-        g.fill(x - 1, y - 1, x + BAR_W + 1, y + BAR_H + 1, 0xFF0E1213);
-        g.fill(x, y, x + BAR_W, y + BAR_H, 0x8C000000);
+        g.fill(x - 1, y - 1, x + BAR_W + 1, y + BAR_H + 1, Theme.pick(0x0E1213, 0xCBD7D2));
+        g.fill(x, y, x + BAR_W, y + BAR_H, Paint.withAlpha(Theme.pick(0x000000, 0xFFFFFF), Theme.mixAlpha(140, 118)));
 
         int filled = (int) Math.round(BAR_W * p);
         if (filled > 0) {
@@ -118,15 +135,16 @@ public final class MusicHud {
         int capH = caps.isEmpty() ? 0 : caps.size() * 11 + 2;
         int boxH = 10 + lines.size() * 11 + capH;
         int boxTop = h - 46 - boxH;
-        Paint.roundRect(g, right - boxW, boxTop, boxW + 4, boxH, 4, 0x40000000);
+        Paint.roundRect(g, right - boxW, boxTop, boxW + 4, boxH, 4,
+                Paint.withAlpha(Theme.pick(0x000000, 0xFFFFFF), Theme.mixAlpha(0x40, 0xA8)));
 
         // 「正在播放」后面留一个空格再换行，跟歌名之间空一格，不贴着边
         String head = "正在播放 ";
-        g.text(font, head, right - 4 - font.width(head), boxTop + 3, 0xFFA9C3BA, true);
+        g.text(font, head, right - 4 - font.width(head), boxTop + 3, Theme.inkSoft(), true);
 
         int color = MusicPlayer.playing()
                 ? rainbow((float) ((MusicPlayer.currentSeconds() % 20.0) / 20.0))
-                : 0xFF8FA79E;
+                : Theme.inkSoft();
         for (int i = 0; i < lines.size(); i++) {
             String l = lines.get(i);
             g.text(font, l, right - 4 - font.width(l), boxTop + 13 + i * 11, color, true);
@@ -137,7 +155,7 @@ public final class MusicHud {
             // 原版隐藏式字幕就是这个味：纯白带阴影，没有描边也没有彩色
             for (int i = 0; i < caps.size(); i++) {
                 String c = caps.get(i);
-                g.text(font, c, right - 4 - font.width(c), cy + i * 11, 0xFFFFFFFF, true);
+                g.text(font, c, right - 4 - font.width(c), cy + i * 11, Theme.ink(), true);
             }
         }
 
@@ -529,9 +547,11 @@ public final class MusicHud {
                             int anchorX, int y, boolean anchorIsLeft) {
         int tw = font.width(text);
         int x0 = anchorIsLeft ? anchorX : anchorX - tw;
-        Paint.roundRect(g, x0 - 3, y - 2, tw + 6, 11, 3, TAG_BG);
-        Paint.roundRect(g, x0 - 3, y + 8, tw + 6, 1, 1, TAG_EDGE);
-        g.text(font, text, x0, y, 0xFFDCE8E3, true);
+        Paint.roundRect(g, x0 - 3, y - 2, tw + 6, 11, 3,
+                Paint.withAlpha(Theme.pick(0x101416, 0xFFFFFF), Theme.mixAlpha(0xC0, 0xD8)));
+        Paint.roundRect(g, x0 - 3, y + 8, tw + 6, 1, 1,
+                Paint.withAlpha(Theme.line(), Theme.mixAlpha(0x2E, 0x30)));
+        g.text(font, text, x0, y, inkA(255), true);
     }
 
     // ------------------------------------------------------------ 标题屏
@@ -572,6 +592,19 @@ public final class MusicHud {
     public static final int ACT_LYRICS = 4;
     public static final int ACT_FOLDER = 5;
     public static final int ACT_CARD = 6;
+
+    /** 音量按钮和向上的垂直滑块。 */
+    private static boolean volumeOpen;
+    private static boolean volumeDragging;
+    private static boolean volumeVisible;
+    private static int volumeButtonX;
+    private static int volumeButtonY;
+    private static int volumePopupX;
+    private static int volumePopupY;
+    private static final int VOLUME_BUTTON_W = 18;
+    private static final int VOLUME_BUTTON_H = 18;
+    private static final int VOLUME_POPUP_W = 28;
+    private static final int VOLUME_POPUP_H = 84;
 
     /** 标题屏：大卡片（N 秒后右滑收起）+ 扁平播放条。 */
     public static void renderTitle(GuiGraphicsExtractor g, Minecraft mc, int mouseX, int mouseY) {
@@ -616,7 +649,10 @@ public final class MusicHud {
 
         // 收起完成后不再画卡片（扁平条顶上）
         flatHitCount = 0;
+        volumeVisible = false;
         if (cardAlpha > 0.004f) {
+            volumeOpen = false;
+            volumeDragging = false;
             if (emptyLibrary) {
                 drawEmptyLibraryCard(g, font, x + cardDx, y, cardW, cardH, accent,
                         mouseX, mouseY, cardAlpha);
@@ -644,6 +680,10 @@ public final class MusicHud {
                     Math.round(w * lyricX() / 100f), Math.round(h * lyricY() / 100f),
                     Math.round(w * 0.40f), la, 0xFFEAF5F0);
         }
+
+        if (volumeOpen && volumeVisible) {
+            drawVolumePopup(g, font, accent);
+        }
     }
 
     private static void drawEmptyLibraryCard(GuiGraphicsExtractor g, Font font, int x, int y, int cardW,
@@ -652,23 +692,19 @@ public final class MusicHud {
         if (a <= 2) return;
         addHit(x, y, cardW, cardH, ACT_CARD);
         if (Theme.vanillaStyle()) {
-            g.fill(x, y, x + cardW, y + cardH, Paint.withAlpha(0x202020, (int) (238 * (a / 255f))));
-            g.fill(x, y, x + cardW, y + 1, Paint.withAlpha(0x000000, a));
+            g.fill(x, y, x + cardW, y + cardH,
+                    Paint.withAlpha(Theme.pick(0x202020, 0xF2F6F4), (int) (238 * (a / 255f))));
+            g.fill(x, y, x + cardW, y + 1, Paint.withAlpha(Theme.pick(0x000000, 0x17211D), a));
         } else {
-            Paint.roundRect(g, x, y, cardW, cardH, 12, Paint.withAlpha(0x0B1214, (int) (215 * (a / 255f))));
+            Paint.roundRect(g, x, y, cardW, cardH, 12, cardFill(alpha));
             Paint.roundRect(g, x + 5, y + 10, 2, cardH - 20, 1, Paint.withAlpha(accent, (int) (200 * (a / 255f))));
         }
         g.text(font, "♪", x + 15, y + 13, Paint.withAlpha(accent, a), false);
-        g.text(font, "本地曲库暂无音乐", x + 34, y + 13,
-                Paint.withAlpha(0xF0FAF4, a), false);
-        g.text(font, "请将音乐放入游戏目录", x + 14, y + 31,
-                Paint.withAlpha(0xC8D8D1, a), false);
-        g.text(font, "Music 文件夹", x + 14, y + 44,
-                Paint.withAlpha(0xEAF3EE, a), false);
-        g.text(font, "歌词请保存为同名 .lrc 文件", x + 14, y + 58,
-                Paint.withAlpha(0xAFC0BA, a), false);
-        g.text(font, "按 F12 扫描并播放", x + 14, y + 72,
-                Paint.withAlpha(0x7C918C, a), false);
+        g.text(font, "本地曲库暂无音乐", x + 34, y + 13, inkA(a), false);
+        g.text(font, "请将音乐放入游戏目录", x + 14, y + 31, softA(a), false);
+        g.text(font, "Music 文件夹", x + 14, y + 44, inkA(a), false);
+        g.text(font, "歌词请保存为同名 .lrc 文件", x + 14, y + 58, softA(a), false);
+        g.text(font, "按 F12 扫描并播放", x + 14, y + 72, mutedA(a), false);
         chip(g, font, x + 14, y + cardH - 17, accent, mouseX, mouseY, a);
     }
 
@@ -707,10 +743,11 @@ public final class MusicHud {
         // 整张卡先占坑：卡身上的空白处也吃点击，别漏到底下的原版按钮
         addHit(x, y, cardW, cardH, ACT_CARD);
         if (Theme.vanillaStyle()) {
-            g.fill(x, y, x + cardW, y + cardH, Paint.withAlpha(0x202020, (int) (238 * (a / 255f))));
-            g.fill(x, y, x + cardW, y + 1, Paint.withAlpha(0x000000, a));
+            g.fill(x, y, x + cardW, y + cardH,
+                    Paint.withAlpha(Theme.pick(0x202020, 0xF2F6F4), (int) (238 * (a / 255f))));
+            g.fill(x, y, x + cardW, y + 1, Paint.withAlpha(Theme.pick(0x000000, 0x17211D), a));
         } else {
-            Paint.roundRect(g, x, y, cardW, cardH, 12, Paint.withAlpha(0x0B1214, (int) (215 * (a / 255f))));
+            Paint.roundRect(g, x, y, cardW, cardH, 12, cardFill(alpha));
             Paint.roundRect(g, x + 5, y + 10, 2, cardH - 20, 1, Paint.withAlpha(accent, (int) (200 * (a / 255f))));
         }
 
@@ -719,14 +756,14 @@ public final class MusicHud {
             if (v != null) {
                 // 原版音乐：只报曲名，不开走带键
                 g.text(font, "♪", x + 18, y + 18, Paint.withAlpha(accent, a), false);
-                g.text(font, fit(font, v, cardW - 52), x + 36, y + 14, Paint.withAlpha(0xF0FAF4, a), false);
-                g.text(font, "原版音乐", x + 36, y + 26, Paint.withAlpha(0x7C918C, a), false);
+                g.text(font, fit(font, v, cardW - 52), x + 36, y + 14, inkA(a), false);
+                g.text(font, "原版音乐", x + 36, y + 26, mutedA(a), false);
                 chip(g, font, x + 14, y + cardH - 17, accent, mouseX, mouseY, a);
                 return;
             }
             boolean have = MusicPlayer.count() > 0;
-            g.text(font, have ? "未播放" : "无曲目", x + 46, y + 22, Paint.withAlpha(0x8FA79E, a), false);
-            g.text(font, "F12 播放", x + 46, y + 34, Paint.withAlpha(0x6F857F, a), false);
+            g.text(font, have ? "未播放" : "无曲目", x + 46, y + 22, softA(a), false);
+            g.text(font, "F12 播放", x + 46, y + 34, mutedA(a), false);
             chip(g, font, x + 14, y + cardH - 17, accent, mouseX, mouseY, a);
             return;
         }
@@ -736,12 +773,13 @@ public final class MusicHud {
         int pw = cardW - 62;
         String name = track.title();
         g.text(font, fit(font, name, pw), tx, y + 10,
-                Paint.withAlpha(MusicPlayer.playing() ? accent : 0xAFC0BA, a), false);
+                Paint.withAlpha(MusicPlayer.playing() ? accent : Theme.inkSoft(), a), false);
         String who = track.artist().isEmpty() ? "本地音乐" : track.artist();
-        g.text(font, fit(font, who, pw), tx, y + 22, Paint.withAlpha(0x7C918C, a), false);
+        g.text(font, fit(font, who, pw), tx, y + 22, mutedA(a), false);
 
         int py = y + 34;
-        g.fill(tx, py, tx + pw, py + 3, Paint.withAlpha(0xFFFFFF, (int) (58 * (a / 255f))));
+        g.fill(tx, py, tx + pw, py + 3,
+                Paint.withAlpha(Theme.pick(0xFFFFFF, 0x17211D), (int) (58 * (a / 255f))));
         int fillW = (int) Math.round(pw * MusicPlayer.progress());
         for (int i = 0; i < fillW; i++) {
             g.fill(tx + i, py, tx + i + 1, py + 3,
@@ -749,17 +787,17 @@ public final class MusicHud {
         }
         String now = MusicPlayer.timeText(MusicPlayer.currentSeconds());
         String all = MusicPlayer.timeText(MusicPlayer.totalSeconds());
-        g.text(font, now, tx, py + 6, Paint.withAlpha(0x8FA79E, a), false);
-        g.text(font, all, tx + pw - font.width(all), py + 6, Paint.withAlpha(0x6F857F, a), false);
+        g.text(font, now, tx, py + 6, softA(a), false);
+        g.text(font, all, tx + pw - font.width(all), py + 6, mutedA(a), false);
 
         MusicPlayer.Lyric cur = MusicPlayer.lyricAt(MusicPlayer.currentSeconds());
         if (cur != null) {
-            g.text(font, fit(font, cur.text(), pw), tx, py + 16, Paint.withAlpha(0xEAF3EE, a), false);
+            g.text(font, fit(font, cur.text(), pw), tx, py + 16, inkA(a), false);
         }
         MusicPlayer.Lyric next = lyricAt(track, 0);
         if (next != null) {
             String ns = fit(font, next.text(), (int) (pw / 0.86f));
-            scaledText(g, font, ns, tx, py + 27, 0.86f, Paint.withAlpha(0xFFC3D8D1, (int) (a * 0.92f)));
+            scaledText(g, font, ns, tx, py + 27, 0.86f, softA((int) (a * 0.92f)));
         }
         chip(g, font, x + 14, y + cardH - 17, accent, mouseX, mouseY, a);
     }
@@ -770,7 +808,7 @@ public final class MusicHud {
     private static void drawFlatBar(GuiGraphicsExtractor g, Font font, MusicPlayer.Track track,
                                     int accent, float t, int mouseX, int mouseY) {
         int screenW = mkWidth();
-        int flatFull = Math.max(190, Math.min(306, screenW - 28));
+        int flatFull = Math.max(190, Math.min(330, screenW - 28));
         flatW = flatFull;
         flatH = 34;
         int x = Math.max(6, screenW - flatW - 10);
@@ -779,61 +817,78 @@ public final class MusicHud {
         flatX = x;
         flatY = y;
 
-        Paint.roundRect(g, x, y, flatW, flatH, 9, Paint.withAlpha(0x0A1512, (int) (232 * t)));
+        Paint.roundRect(g, x, y, flatW, flatH, 9,
+                Paint.withAlpha(Theme.surfaceSoft(), (int) (Theme.mixAlpha(232, 245) * t)));
         Paint.stroke(g, x, y, flatW, flatH, 9, Paint.withAlpha(accent, (int) (56 * t)));
         // 整条先占坑，键与键之间的缝也不放过点击
         addHit(x, y, flatW, flatH, ACT_CARD);
+
+        // 控件整体左移一格，给歌词左边的音量按钮腾位置
+        int by = y + (flatH - 18) / 2;
+        int bx = x + flatW - 176;
+        int lx = x + flatW - 62;
+        int volumeX = lx - 24;
+        volumeButtonX = volumeX;
+        volumeButtonY = by;
+        volumeVisible = true;
 
         int tx = x + 40;
         if (track == null) {
             String v = VanillaMusic.title();
             if (v != null) {
-                g.text(font, "♪ " + fit(font, v, 108), tx, y + 7, Paint.withAlpha(0xC8D8D1, (int) (255 * t)), false);
-                g.text(font, "原版音乐", tx, y + 19, Paint.withAlpha(0x728781, (int) (255 * t)), false);
+                g.text(font, "♪ " + fit(font, v, 108), tx, y + 7, inkA((int) (255 * t)), false);
+                g.text(font, "原版音乐", tx, y + 19, mutedA((int) (255 * t)), false);
             } else {
                 boolean have = MusicPlayer.count() > 0;
-                g.text(font, have ? "未播放" : "无曲目", tx, y + 8, Paint.withAlpha(0xAFC0BA, (int) (255 * t)), false);
-                g.text(font, "F12 播放", tx, y + 19, Paint.withAlpha(0x728781, (int) (255 * t)), false);
+                g.text(font, have ? "未播放" : "无曲目", tx, y + 8, softA((int) (255 * t)), false);
+                g.text(font, "F12 播放", tx, y + 19, mutedA((int) (255 * t)), false);
             }
         } else {
             disc(g, x + 7, y + 7, 20, accent, MusicPlayer.playing(), track, (int) (255 * t));
-            int nameW = 112;
+            int nameW = Math.max(52, Math.min(112, bx - tx - 8));
             g.text(font, fit(font, track.title(), nameW), tx, y + 7,
-                    Paint.withAlpha(MusicPlayer.playing() ? 0xF0FAF4 : 0xC8D8D1, (int) (255 * t)), false);
+                    Paint.withAlpha(MusicPlayer.playing() ? accent : Theme.ink(), (int) (255 * t)), false);
             String who = track.artist().isEmpty() ? "本地音乐" : track.artist();
-            g.text(font, fit(font, who, nameW), tx, y + 19, Paint.withAlpha(0x7E938D, (int) (255 * t)), false);
+            g.text(font, fit(font, who, nameW), tx, y + 19, mutedA((int) (255 * t)), false);
         }
 
         // 走带键：上一首 / 播放暂停 / 下一首
-        int by = y + (flatH - 18) / 2;
-        int bx = x + flatW - 152;
         addHit(bx, by, 18, 18, ACT_PREV);
         addHit(bx + 24, by, 18, 18, ACT_TOGGLE);
         addHit(bx + 56, by, 18, 18, ACT_NEXT);
         boolean hovP = inside(mouseX, mouseY, bx, by, 18, 18);
         boolean hovT = inside(mouseX, mouseY, bx + 24, by, 18, 18);
         boolean hovN = inside(mouseX, mouseY, bx + 56, by, 18, 18);
-        int ce = Paint.withAlpha(0xCFE0D9, (int) (255 * t));
+        int ce = inkA((int) (255 * t));
         int ch = Paint.withAlpha(accent, (int) (255 * t));
         prevIcon(g, bx + 2, by + 3, 12, hovP ? ch : ce);
-        if (MusicPlayer.playing()) pauseIcon(g, bx + 28, by + 3, 10, hovT ? ch : ce);
+        if (MusicPlayer.playing() && !MusicPlayer.pausePending()) pauseIcon(g, bx + 28, by + 3, 10, hovT ? ch : ce);
         else playIcon(g, bx + 28, by + 3, 10, hovT ? ch : ce);
         nextIcon(g, bx + 58, by + 3, 12, hovN ? ch : ce);
 
         // 歌词 / 文件夹
-        int lx = x + flatW - 62;
         addHit(lx, by, 20, 18, ACT_LYRICS);
         addHit(lx + 26, by, 20, 18, ACT_FOLDER);
         boolean hovL = inside(mouseX, mouseY, lx, by, 20, 18);
         boolean hovF = inside(mouseX, mouseY, lx + 26, by, 20, 18);
-        g.text(font, "词", lx + 5, by + 5, hovL ? ch : ce, false);
+        String lyricLabel = "词";
+        int lyricW = font.width(lyricLabel);
+        g.text(font, lyricLabel, lx + Math.max(2, (20 - lyricW) / 2), by + 5, hovL ? ch : ce, false);
         folderIcon(g, lx + 29, by + 4, hovF ? ch : ce);
+
+        // 音量：按钮在歌词左边，点开向上弹垂直滑块
+        boolean hovV = inside(mouseX, mouseY, volumeX, by, VOLUME_BUTTON_W, VOLUME_BUTTON_H);
+        Paint.roundRect(g, volumeX, by, VOLUME_BUTTON_W, VOLUME_BUTTON_H, 4,
+                hovV ? Paint.withAlpha(accent, (int) (42 * t)) : 0);
+        volumeIcon(g, volumeX + 3, by + 3, 12, hovV || volumeOpen ? ch : ce,
+                CompanionClientConfig.MUSIC_VOLUME.get() <= 0);
 
         // 底部细进度
         int pw = flatW - 20;
         int px = x + 10;
         int py = y + flatH - 4;
-        g.fill(px, py, px + pw, py + 1, Paint.withAlpha(0xFFFFFF, (int) (34 * t)));
+        g.fill(px, py, px + pw, py + 1,
+                Paint.withAlpha(Theme.pick(0xFFFFFF, 0x17211D), (int) (34 * t)));
         int fw = (int) Math.round(pw * MusicPlayer.progress());
         if (fw > 0) {
             g.fill(px, py, px + fw, py + 1, Paint.withAlpha(accent, (int) (230 * t)));
@@ -882,6 +937,113 @@ public final class MusicHud {
             if (mx >= r[0] && mx <= r[0] + r[2] && my >= r[1] && my <= r[1] + r[3]) return r[4];
         }
         return ACT_NONE;
+    }
+
+    // ------------------------------------------------------------ 音量弹层
+
+    private static void updateVolumePopup() {
+        volumePopupX = volumeButtonX + VOLUME_BUTTON_W / 2 - VOLUME_POPUP_W / 2;
+        volumePopupY = Math.max(4, volumeButtonY - VOLUME_POPUP_H - 6);
+    }
+
+    /** 返回 true 表示这次点击被音量按钮/滑块吃掉了。 */
+    public static boolean volumeClick(double mx, double my) {
+        if (!volumeVisible) return false;
+        if (inside((int) mx, (int) my, volumeButtonX, volumeButtonY,
+                VOLUME_BUTTON_W, VOLUME_BUTTON_H)) {
+            volumeOpen = !volumeOpen;
+            volumeDragging = false;
+            if (volumeOpen) updateVolumePopup();
+            return true;
+        }
+        if (!volumeOpen) return false;
+        updateVolumePopup();
+        if (inside((int) mx, (int) my, volumePopupX, volumePopupY,
+                VOLUME_POPUP_W, VOLUME_POPUP_H)) {
+            applyVolumeFromY(my);
+            volumeDragging = true;
+            return true;
+        }
+        // 点别处只收起，不抢这次点击
+        volumeOpen = false;
+        volumeDragging = false;
+        return false;
+    }
+
+    public static boolean volumeDragging() {
+        return volumeDragging;
+    }
+
+    public static void volumeDrag(double mx, double my) {
+        if (volumeDragging) applyVolumeFromY(my);
+    }
+
+    public static void volumeDragEnd() {
+        if (!volumeDragging) return;
+        volumeDragging = false;
+        try {
+            CompanionClientConfig.SPEC.save();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void applyVolumeFromY(double my) {
+        updateVolumePopup();
+        int top = volumePopupY + 24;
+        int bottom = volumePopupY + VOLUME_POPUP_H - 9;
+        float k = (float) ((bottom - my) / (double) Math.max(1, bottom - top));
+        int v = Math.round(Math.max(0f, Math.min(1f, k)) * 100f);
+        CompanionClientConfig.MUSIC_VOLUME.set(v);
+    }
+
+    private static void drawVolumePopup(GuiGraphicsExtractor g, Font font, int accent) {
+        updateVolumePopup();
+        int x = volumePopupX;
+        int y = volumePopupY;
+        int w = VOLUME_POPUP_W;
+        int h = VOLUME_POPUP_H;
+
+        Paint.roundRect(g, x - 1, y + 2, w + 2, h + 2, 7, 0x30000000);
+        Paint.roundRect(g, x, y, w, h, 6, Paint.withAlpha(Theme.surfaceSoft(), 242));
+        Paint.stroke(g, x, y, w, h, 6, Paint.withAlpha(Theme.line(), 90));
+
+        int vol = Math.max(0, Math.min(100, CompanionClientConfig.MUSIC_VOLUME.get()));
+        String label = Integer.toString(vol);
+        g.text(font, label, x + (w - font.width(label)) / 2, y + 6, inkA(255), false);
+
+        int trackX = x + w / 2 - 1;
+        int top = y + 24;
+        int bottom = y + h - 9;
+        g.fill(trackX, top, trackX + 3, bottom,
+                Paint.withAlpha(Theme.pick(0x000000, 0xFFFFFF), 38));
+        int knobY = bottom - Math.round((bottom - top) * vol / 100f);
+        g.fill(trackX, knobY, trackX + 3, bottom, Paint.withAlpha(accent, 220));
+        Paint.roundRect(g, trackX - 3, knobY - 3, 9, 6, 2, accent);
+
+        // 小尖角指向下面的扬声器按钮
+        g.fill(x + w / 2 - 2, y + h, x + w / 2 + 2, y + h + 2,
+                Paint.withAlpha(Theme.surfaceSoft(), 242));
+    }
+
+    /** 小扬声器：方块 + 喇叭口 + 两道声弧；静音时划一道斜线。 */
+    private static void volumeIcon(GuiGraphicsExtractor g, int x, int y, int size, int color, boolean muted) {
+        int bx = x;
+        int by = y + (size - 6) / 2;
+        g.fill(bx, by, bx + 3, by + 6, color);
+        g.fill(bx + 3, by - 2, bx + 6, by + 8, color);
+        g.fill(bx + 6, by - 1, bx + 8, by + 7, color);
+        // 声弧用 1px 小段拼，保持像素风
+        g.fill(bx + 9, by - 1, bx + 10, by + 1, color);
+        g.fill(bx + 10, by + 1, bx + 11, by + 5, color);
+        g.fill(bx + 9, by + 5, bx + 10, by + 7, color);
+        g.fill(bx + 11, by - 3, bx + 12, by, color);
+        g.fill(bx + 12, by, bx + 13, by + 6, color);
+        g.fill(bx + 11, by + 6, bx + 12, by + 9, color);
+        if (muted) {
+            for (int i = 0; i < 9; i++) {
+                g.fill(bx + 2 + i, by - 2 + i, bx + 3 + i, by - 1 + i, color);
+            }
+        }
     }
 
     /** 点「展开」把大卡片请回来，重新计时。 */

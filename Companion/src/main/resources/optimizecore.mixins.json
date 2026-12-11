@@ -11,6 +11,7 @@
     "ParticleEngineMixin",
     "NoHurtFlashMixin",
     "NoHurtBlinkMixin",
+    "AvatarCapeWaveMixin",
     "TitleGlassButtonMixin"
   ],
   "injectors": {

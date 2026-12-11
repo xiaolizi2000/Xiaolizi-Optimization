@@ -39,7 +39,7 @@ import java.util.Map;
  * <p>参数（含 NBT 的 {@code {...}}、引号、转义）一律按原样拼接发送，不做任何解析或改写，
  * 和原版聊天栏里手打完全一样。</p>
  *
- * <p>聊天前缀默认 {@code #}：只有 {@code #白天} 这类带前缀输入才查词典；
+ * <p>聊天前缀默认 {@code !}：只有 {@code !白天} 这类带前缀输入才查词典；
  * 未带前缀的普通聊天和 {@code /} 开头的原版英文指令保持原样。</p>
  */
 public final class ChineseCommands {
@@ -54,7 +54,7 @@ public final class ChineseCommands {
 
     private static volatile List<Entry> ALL = List.of();
     private static volatile Map<String, Entry> BY_KEY = Map.of();
-    private static volatile String chatPrefix = "#";
+    private static volatile String chatPrefix = "!";
     private static volatile String pathText = "(未加载)";
     private static volatile boolean loaded;
 
@@ -163,7 +163,7 @@ public final class ChineseCommands {
     /** 第一次运行写出默认词典；已有文件绝不覆盖。 */
     private static void writeDefault(File f) throws java.io.IOException {
         JsonObject root = new JsonObject();
-        root.addProperty("chatPrefix", "#");
+        root.addProperty("chatPrefix", "!");
         root.addProperty("说明", "改完在游戏里输入 /xl zh reload 生效；prefix=true 的条目会把后面的参数原样接在 cmd 后面（NBT 不做任何改写）。");
         JsonArray arr = new JsonArray();
         for (Entry e : defaults()) {
@@ -193,9 +193,16 @@ public final class ChineseCommands {
                 JsonElement parsed = JsonParser.parseString(text);
                 if (!parsed.isJsonObject()) throw new IllegalArgumentException("root must be an object");
                 JsonObject root = parsed.getAsJsonObject();
-                String p = stringProperty(root, "chatPrefix", "#");
+                String p = stringProperty(root, "chatPrefix", "!");
                 if (p.isBlank() || p.equals("/")) {
                     throw new IllegalArgumentException("chatPrefix must be non-empty and cannot be '/'");
+                }
+                // # 已交给 AI 对话；老词典里的 # 自动迁到 !，中文指令继续用
+                if ("#".equals(p)) {
+                    p = "!";
+                    root.addProperty("chatPrefix", p);
+                    Files.writeString(f.toPath(), GSON.toJson(root), StandardCharsets.UTF_8);
+                    LOG.info("[xl-zh] 旧前缀 # 已迁移为 !（# 留给 AI）");
                 }
 
                 Map<String, Entry> map = new LinkedHashMap<>();

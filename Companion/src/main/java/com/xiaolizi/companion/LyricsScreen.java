@@ -58,8 +58,8 @@ public final class LyricsScreen extends GlassScreen {
                 all.isEmpty() ? null : all.size() + " 句");
 
         if (all.isEmpty()) {
-            g.text(font, "无歌词", contentX() + 2, listTop() + 10, Paint.withAlpha(0x8FA79E, fade()), false);
-            g.text(font, "需在同目录放置同名 .lrc 文件", contentX() + 2, listTop() + 24, Paint.withAlpha(0x6F857F, fade()), false);
+            g.text(font, "无歌词", contentX() + 2, listTop() + 10, Paint.withAlpha(Theme.inkMuted(), fade()), false);
+            g.text(font, "需在同目录放置同名 .lrc 文件", contentX() + 2, listTop() + 24, Paint.withAlpha(Theme.inkMuted(), fade()), false);
             drawFooter(g, "ESC 返回", null);
             return;
         }
@@ -87,11 +87,11 @@ public final class LyricsScreen extends GlassScreen {
             String stamp = MusicPlayer.timeText(all.get(i).time());
             int ty = ry + Math.max(0, (rh - 2 - 9) / 2);
             g.text(font, stamp, contentX() + 12, ty,
-                    Paint.withAlpha(active ? accent() : 0x6F857F, fade()), false);
+                    Paint.withAlpha(active ? accent() : Theme.inkMuted(), fade()), false);
             int tx = contentX() + 12 + font.width("00:00") + 10;
             String text = fit(all.get(i).text(), contentX() + w - 12 - tx);
             g.text(font, text, tx, ty,
-                    Paint.withAlpha(active ? 0xF2FBF6 : (hover ? 0xDDE9E3 : 0xAFC0BA), fade()), false);
+                    Paint.withAlpha(active ? Theme.ink() : (hover ? Theme.inkSoft() : Theme.inkSoft()), fade()), false);
         }
         endListClip(g);
         drawScrollbar(g, all.size());

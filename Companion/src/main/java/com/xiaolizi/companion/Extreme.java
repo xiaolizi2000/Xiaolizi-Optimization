@@ -53,7 +53,9 @@ public final class Extreme {
 
     public static void toggle() {
         try {
-            CompanionClientConfig.EXTREME.set(!enabled());
+            boolean next = !enabled();
+            if (next && SuperExtreme.enabled()) SuperExtreme.toggle();
+            CompanionClientConfig.EXTREME.set(next);
             CompanionClientConfig.SPEC.save();
             checkTimer = 0;
         } catch (Throwable ignored) {
@@ -63,6 +65,10 @@ public final class Extreme {
     /** 每 tick 调，排在 PerfGovernor / RenderRange 之后，极限档说了算。 */
     public static void tick(Minecraft mc) {
         if (mc == null || mc.options == null) return;
+        if (SuperExtreme.enabled()) {
+            if (applied) restore(mc);
+            return;
+        }
         if (!enabled() || mc.level == null) {
             if (applied) restore(mc);
             return;

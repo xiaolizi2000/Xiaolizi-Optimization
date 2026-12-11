@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.xiaolizi.companion.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "FontMixin",
+    "GuiTextMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -20,6 +20,9 @@ Xiaolizi's Launcher 的游戏内伴侣。
 不联网、不上传、不写存档。
 '''
 
+[modproperties.xiaolizicompanion]
+"sodium:config_api_user" = "com.xiaolizi.companion.compat.SodiumConfigIntegration"
+
 [[dependencies.xiaolizicompanion]]
 modId = "minecraft"
 mandatory = true
@@ -34,8 +37,18 @@ versionRange = "[26.3.0,)"
 ordering = "NONE"
 side = "CLIENT"
 
+[[dependencies.xiaolizicompanion]]
+modId = "sodium"
+type = "optional"
+versionRange = "[0.9.0,)"
+ordering = "AFTER"
+side = "CLIENT"
+
 
 
 [[mixins]]
 config = "optimizecore.mixins.json"
+
+[[mixins]]
+config = "xiaolizicompanion.mixins.json"
 

@@ -44,6 +44,6 @@ public final class MusicKeys {
     }
 
     public static String hint() {
-        return "小键盘 1-9 点歌 / 0 上一首 / . 下一首，↑↓←→ 切歌";
+        return "空格 暂停/播放，小键盘 1-9 点歌 / 0 上一首 / . 下一首，↑↓←→ 切歌";
     }
 }

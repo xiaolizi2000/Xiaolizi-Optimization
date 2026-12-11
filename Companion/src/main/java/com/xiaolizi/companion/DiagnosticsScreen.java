@@ -51,11 +51,11 @@ public final class DiagnosticsScreen extends GlassScreen {
             Glass.row(g, contentX(), y, contentW(), rh - 2, accent(), hover, anim());
             String[] row = rows.get(i);
             g.text(font, row[0], contentX() + 10, y + 4,
-                    Paint.withAlpha(hover ? 0xF6FCF8 : 0xDCE8E2, fade()), false);
+                    Paint.withAlpha(hover ? Theme.ink() : Theme.ink(), fade()), false);
             int available = contentW() - 115;
             String value = fit(row[1], available);
             g.text(font, value, contentX() + contentW() - 10 - font.width(value), y + 4,
-                    Paint.withAlpha(0x9FB2AA, fade()), false);
+                    Paint.withAlpha(Theme.inkMuted(), fade()), false);
         }
         drawFooter(g, "本页仅显示实时数据，性能数值会随场景变化", null);
     }

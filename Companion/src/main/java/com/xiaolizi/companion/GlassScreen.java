@@ -132,16 +132,21 @@ public abstract class GlassScreen extends Screen {
 
     /** 原版 MC 风格：直角、纯色、不模糊——也是性能最省的一档。 */
     private void drawVanillaFrame(GuiGraphicsExtractor g, float t) {
-        g.fill(0, 0, this.width, this.height, Paint.withAlpha(0x000000, (int) (150 * t)));
+        g.fill(0, 0, this.width, this.height,
+                Paint.withAlpha(Theme.pick(0x000000, 0xE9F0EC), (int) (Theme.mixAlpha(150, 128) * t)));
         int x = panelX();
         int y = panelY();
         int w = panelW();
         int h = panelH();
-        g.fill(x, y, x + w, y + h, Paint.withAlpha(0x2B2B2B, (int) (248 * t)));
-        g.fill(x, y, x + w, y + 2, Paint.withAlpha(0x000000, fade()));
-        g.fill(x, y, x + 2, y + h, Paint.withAlpha(0x000000, fade()));
-        g.fill(x + w - 2, y, x + w, y + h, Paint.withAlpha(0x5A5A5A, fade()));
-        g.fill(x, y + h - 2, x + w, y + h, Paint.withAlpha(0x5A5A5A, fade()));
+        g.fill(x, y, x + w, y + h,
+                Paint.withAlpha(Theme.pick(0x2B2B2B, 0xF7FAF8), (int) (248 * t)));
+        int edge = Theme.mixAlpha(255, 90);
+        g.fill(x, y, x + w, y + 2, Paint.withAlpha(Theme.pick(0x000000, 0x17211D), (int) (edge * t)));
+        g.fill(x, y, x + 2, y + h, Paint.withAlpha(Theme.pick(0x000000, 0x17211D), (int) (edge * t)));
+        g.fill(x + w - 2, y, x + w, y + h,
+                Paint.withAlpha(Theme.pick(0x5A5A5A, 0xFFFFFF), fade()));
+        g.fill(x, y + h - 2, x + w, y + h,
+                Paint.withAlpha(Theme.pick(0x5A5A5A, 0xFFFFFF), fade()));
         g.fill(x + 2, y + 2, x + 3, y + h - 2, Paint.withAlpha(accent(), (int) (200 * t)));
     }
 
@@ -157,7 +162,7 @@ public abstract class GlassScreen extends Screen {
         int f = fade();
         int y = panelY() + panelH() - footerH();
         Glass.divider(g, contentX(), y, contentW(), f);
-        g.text(this.font, hint, contentX(), y + 9, Paint.withAlpha(0x738883, f), false);
+        g.text(this.font, hint, contentX(), y + 9, Paint.withAlpha(Theme.inkMuted(), f), false);
         if (right != null && !right.isEmpty()) {
             g.text(this.font, right, contentX() + contentW() - this.font.width(right), y + 9,
                     Paint.withAlpha(accent(), f), false);
@@ -212,7 +217,8 @@ public abstract class GlassScreen extends Screen {
         barTrackY = trackY;
         barTrackH = avail;
         barCount = count;
-        Paint.roundRect(g, trackX, trackY, 4, avail, 2, Paint.withAlpha(0xFFFFFF, 22));
+        Paint.roundRect(g, trackX, trackY, 4, avail, 2,
+                Paint.withAlpha(Theme.pick(0xFFFFFF, 0x17211D), Theme.mixAlpha(22, 40)));
         int barH = Math.min(avail, Math.max(Math.min(16, avail), (int) ((double) avail * avail / total)));
         int barY = trackY + (int) ((avail - barH) * (listScroll / Math.max(1, total - avail)));
         barBarY = barY;

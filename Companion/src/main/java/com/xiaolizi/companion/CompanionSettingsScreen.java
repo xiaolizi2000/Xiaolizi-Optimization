@@ -25,8 +25,36 @@ public final class CompanionSettingsScreen extends GlassScreen {
             "连锁挖掘", "连锁上限", "连锁不消耗耐久",
             "纸娃娃", "纸娃娃位置", "纸娃娃大小",
             "在线音乐", "标题背景", "清除标题背景", "标题毛玻璃按钮", "玻璃浓度", "按键显示",
-            "终极自定义"
+            "终极自定义", "浅色模式", "简洁模式", "超高速", "语言", "音乐音量"
     };
+
+    /** 这三项固定排在最上面，索引沿用列表末尾，避免老索引全挪位。 */
+    private static final int ROW_LIGHT = 35;
+    private static final int ROW_SIMPLE = 36;
+    private static final int ROW_TURBO = 37;
+    private static final int ROW_LANG = 38;
+    private static final int ROW_VOLUME = 39;
+
+    /** 完整模式：先放两个全局开关，再按原顺序排；超高速紧跟极限降载。 */
+    private static final int[] FULL_ORDER = buildFullOrder();
+
+    /** 简洁模式：只留会天天动到的项，超高速也放进去。 */
+    private static final int[] SIMPLE_ORDER = {
+            ROW_LIGHT, ROW_SIMPLE, ROW_LANG, 0, 5, 6, 7, 8, 37, 12, 14, 18, 20, 22, 33, ROW_VOLUME
+    };
+
+    private static int[] buildFullOrder() {
+        int[] order = new int[LABELS.length];
+        order[0] = ROW_LIGHT;
+        order[1] = ROW_SIMPLE;
+        order[2] = ROW_LANG;
+        int p = 3;
+        for (int i = 0; i <= 9; i++) order[p++] = i;
+        order[p++] = ROW_TURBO;
+        for (int i = 10; i <= 34; i++) order[p++] = i;
+        order[p] = ROW_VOLUME;
+        return order;
+    }
 
     /** 连锁上限档位：27 差不多就是 3x3x3，往上慢慢放大。 */
     private static final int[] CHAIN_LIMITS = {27, 54, 108, 200};
@@ -46,6 +74,8 @@ public final class CompanionSettingsScreen extends GlassScreen {
 
     public CompanionSettingsScreen(Screen parent) {
         super(Component.literal("设置"), parent);
+        LOG.info("[xl-i18n] screen code={} name={} labels={} firstLangRow={}",
+                I18n.code(), I18n.langName(), LABELS.length, FULL_ORDER[2]);
     }
 
     @Override
@@ -54,7 +84,22 @@ public final class CompanionSettingsScreen extends GlassScreen {
     }
 
     private int rowY(int index) {
-        return rowTop(index, LABELS.length);
+        return rowTop(index, visibleCount());
+    }
+
+    /** 当前可见行数；简洁模式会短很多，滚动位置也跟着这个走。 */
+    private int visibleCount() {
+        return order().length;
+    }
+
+    private int[] order() {
+        return Theme.simple() ? SIMPLE_ORDER : FULL_ORDER;
+    }
+
+    /** 可见行号 → 原来的固定索引。 */
+    private int baseIndex(int slot) {
+        int[] order = order();
+        return order[Math.max(0, Math.min(order.length - 1, slot))];
     }
 
     /** 自检用：debug.screen=settings-bottom 时列表直接翻到底（看最下面两行按钮）。 */
@@ -65,29 +110,32 @@ public final class CompanionSettingsScreen extends GlassScreen {
         drawFrame(g);
         float t = anim();
         int w = contentW();
-        int rh = rowH(LABELS.length);
+        int count = visibleCount();
+        int rh = rowH(count);
         if (debugBottom) listScroll = 1e9;
-        clampScroll(LABELS.length);
+        clampScroll(count);
 
-        drawHeader(g, "设置", "客户端设置，v" + XiaoliziCompanion.VERSION,
+        drawHeader(g, "设置", I18n.tr("客户端设置") + " · v" + XiaoliziCompanion.VERSION,
                 LauncherInfo.detected ? "已读取启动器档案" : null);
 
         beginListClip(g);
-        for (int i = 0; i < LABELS.length; i++) {
+        for (int i = 0; i < count; i++) {
             int ry = rowY(i);
-            if (!rowVisible(ry, LABELS.length)) continue;
+            if (!rowVisible(ry, count)) continue;
             boolean hover = mouseX >= contentX() && mouseX <= contentX() + w
                     && mouseY >= ry && mouseY <= ry + rh - 2;
             Glass.row(g, contentX(), ry, w, rh - 2, accent(), hover, t);
             int ty = ry + Math.max(0, (rh - 2 - 9) / 2);
-            g.text(font, LABELS[i], contentX() + 12, ty,
-                    Paint.withAlpha(hover ? 0xF6FCF8 : 0xDCE8E2, fade()), false);
-            drawValue(g, ry, ty, i, t);
+            g.text(font, LABELS[baseIndex(i)], contentX() + 12, ty,
+                    Paint.withAlpha(Theme.ink(), fade()), false);
+            drawValue(g, ry, ty, baseIndex(i), t);
         }
         endListClip(g);
-        drawScrollbar(g, LABELS.length);
+        drawScrollbar(g, count);
 
-        drawFooter(g, "单击修改 · 再按 F10 终极自定义 · Esc 返回", null);
+        drawFooter(g, Theme.simple()
+                ? "简洁模式 · 只留常用项 · 再按 F10 展开全部"
+                : "单击修改 · 再按 F10 终极自定义 · Esc 返回", noticeText());
     }
 
     @Override
@@ -102,6 +150,10 @@ public final class CompanionSettingsScreen extends GlassScreen {
     private void drawValue(GuiGraphicsExtractor g, int ry, int ty, int index, float t) {
         if (index == 12) {
             drawGamma(g, ry, t);
+            return;
+        }
+        if (index == ROW_VOLUME) {
+            drawVolume(g, ry, t);
             return;
         }
         String value;
@@ -179,6 +231,8 @@ public final class CompanionSettingsScreen extends GlassScreen {
                 value = CompanionClientConfig.TITLE_GLASS_BUTTONS.get() ? "开" : "关";
                 toggle = true;
             }
+            case 37 -> { value = SuperExtreme.label(); toggle = true; }
+            case 38 -> { value = I18n.langName(); toggle = false; }
             case 32 -> {
                 value = CompanionClientConfig.TITLE_GLASS_OPACITY.get() + "%";
                 toggle = false;
@@ -191,22 +245,46 @@ public final class CompanionSettingsScreen extends GlassScreen {
                 value = "所有模块 ›";
                 toggle = false;
             }
+            case 35 -> {
+                value = Theme.lightLabel();
+                toggle = true;
+            }
+            case 36 -> {
+                value = Theme.simpleLabel();
+                toggle = true;
+            }
             default -> { value = Theme.label(); toggle = false; }
         }
         int rightEdge = contentX() + contentW() - 12;
         if (toggle) {
             boolean on = "开".equals(value);
+            float slide = index == 35 ? Theme.morph() : (on ? 1f : 0f);
             int swW = 30;
             int swX = rightEdge - swW;
-            int swY = ry + Math.max(0, (rowH(LABELS.length) - 2 - 12) / 2);
+            int swY = ry + Math.max(0, (rowH(visibleCount()) - 2 - 12) / 2);
+            int off = Theme.pick(0x46534F, 0xAEBDB6);
             Paint.roundRect(g, swX, swY, swW, 12, 6,
-                    Paint.withAlpha(on ? accent() : 0x46534F, (int) ((on ? 220 : 150) * t)));
+                    Paint.withAlpha(on ? accent() : off,
+                            (int) ((on ? Theme.mixAlpha(220, 255) : Theme.mixAlpha(150, 210)) * t)));
             if (on) Paint.stroke(g, swX, swY, swW, 12, 6, Paint.withAlpha(accent(), (int) (120 * t)));
-            Paint.roundRect(g, on ? swX + swW - 13 : swX + 3, swY + 1, 10, 10, 5,
-                    Paint.withAlpha(on ? 0xF8FFFB : 0xAFC0BA, fade()));
+            int knobX = swX + 3 + Math.round(14 * slide);
+            Paint.roundRect(g, knobX, swY + 1, 10, 10, 5,
+                    Paint.withAlpha(Theme.pick(0xAFC0BA, 0xFFFFFF), fade()));
+            float lm = Theme.morph();
+            if (lm > 0.01f) {
+                Paint.stroke(g, knobX, swY + 1, 10, 10, 5,
+                        Paint.withAlpha(0x17211D, (int) (44 * lm * t)));
+            }
         } else {
-            g.text(font, value, rightEdge - font.width(value), ty, Paint.withAlpha(accent(), fade()), false);
+            g.text(font, value, rightEdge - font.width(value), ty,
+                    Paint.withAlpha(accentInk(), fade()), false);
         }
+    }
+
+    /** 浅色底上直接用亮绿字看不清，压深一点。 */
+    private int accentInk() {
+        int a = accent() & 0xFFFFFF;
+        return Theme.pick(a, Paint.mix(a, 0x000000, 0.38f));
     }
 
     /** 伽马那行的拖动条：轨道贴右边，滑块跟着手走。 */
@@ -214,16 +292,21 @@ public final class CompanionSettingsScreen extends GlassScreen {
         double v = clampGamma(CompanionClientConfig.GAMMA.get());
         int tx = trackX();
         int tw = trackW();
-        int ty = ry + Math.max(0, (rowH(LABELS.length) - 2) / 2) - 2;
-        Paint.roundRect(g, tx, ty, tw, 4, 2, Paint.withAlpha(0x0E1213, (int) (210 * t)));
-        Paint.stroke(g, tx, ty, tw, 4, 2, Paint.withAlpha(0xFFFFFF, (int) (24 * t)));
+        int ty = ry + Math.max(0, (rowH(visibleCount()) - 2) / 2) - 2;
+        int track = Theme.pick(0x0E1213, 0xCBD8D2);
+        int knob = Theme.pick(0xF8FFFB, 0xFFFFFF);
+        Paint.roundRect(g, tx, ty, tw, 4, 2, Paint.withAlpha(track, (int) (210 * t)));
+        Paint.stroke(g, tx, ty, tw, 4, 2,
+                Paint.withAlpha(Theme.line(), (int) (Theme.mixAlpha(24, 45) * t)));
         int fill = (int) Math.round(tw * (v / GAMMA_MAX));
         if (fill > 0) Paint.roundRect(g, tx, ty, fill, 4, 2, Paint.withAlpha(accent(), (int) (225 * t)));
         int kx = tx + Math.max(0, Math.min(tw - 8, fill - 4));
-        Paint.roundRect(g, kx, ty - 3, 8, 10, 4, Paint.withAlpha(0xF8FFFB, fade()));
-        Paint.stroke(g, kx, ty - 3, 8, 10, 4, Paint.withAlpha(0x0E1213, (int) (120 * t)));
+        Paint.roundRect(g, kx, ty - 3, 8, 10, 4, Paint.withAlpha(knob, fade()));
+        Paint.stroke(g, kx, ty - 3, 8, 10, 4,
+                Paint.withAlpha(Theme.pick(0x0E1213, 0x17211D), (int) (120 * t)));
         String s = String.format(java.util.Locale.ROOT, "%.2f", v);
-        g.text(font, s, tx - 6 - font.width(s), ty - 3, Paint.withAlpha(accent(), fade()), false);
+        g.text(font, s, tx - 6 - font.width(s), ty - 3,
+                Paint.withAlpha(accentInk(), fade()), false);
     }
 
     private int trackX() {
@@ -250,16 +333,65 @@ public final class CompanionSettingsScreen extends GlassScreen {
         Gamma.apply(v);
     }
 
+    /** 音乐音量：0-100%，拖动即时生效。 */
+    private void drawVolume(GuiGraphicsExtractor g, int ry, float t) {
+        int v = clampVolume(CompanionClientConfig.MUSIC_VOLUME.get());
+        int tx = trackX();
+        int tw = trackW();
+        int ty = ry + Math.max(0, (rowH(visibleCount()) - 2) / 2) - 2;
+        int track = Theme.pick(0x0E1213, 0xCBD8D2);
+        int knob = Theme.pick(0xF8FFFB, 0xFFFFFF);
+        Paint.roundRect(g, tx, ty, tw, 4, 2, Paint.withAlpha(track, (int) (210 * t)));
+        Paint.stroke(g, tx, ty, tw, 4, 2,
+                Paint.withAlpha(Theme.line(), (int) (Theme.mixAlpha(24, 45) * t)));
+        int fill = (int) Math.round(tw * (v / 100.0));
+        if (fill > 0) Paint.roundRect(g, tx, ty, fill, 4, 2, Paint.withAlpha(accent(), (int) (225 * t)));
+        int kx = tx + Math.max(0, Math.min(tw - 8, fill - 4));
+        Paint.roundRect(g, kx, ty - 3, 8, 10, 4, Paint.withAlpha(knob, fade()));
+        Paint.stroke(g, kx, ty - 3, 8, 10, 4,
+                Paint.withAlpha(Theme.pick(0x0E1213, 0x17211D), (int) (120 * t)));
+        String s = v + "%";
+        g.text(font, s, tx - 6 - font.width(s), ty - 3,
+                Paint.withAlpha(accentInk(), fade()), false);
+    }
+
+    private static int clampVolume(int v) {
+        return Math.max(0, Math.min(100, v));
+    }
+
+    private void setVolumeFromX(double mx) {
+        double r = (mx - trackX()) / (double) trackW();
+        r = Math.max(0, Math.min(1, r));
+        int v = (int) Math.round(r * 100);
+        try {
+            CompanionClientConfig.MUSIC_VOLUME.set(clampVolume(v));
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** 按下时记下点中的行，松开时再执行：一次点击只切一次，也躲开"按下被吞"的版本差异。 */
     private int pressedRow = -1;
     private boolean draggingGamma;
+    private boolean draggingVolume;
+    private String notice;
+    private long noticeAt;
+
+    private void notice(String text) {
+        notice = text;
+        noticeAt = System.currentTimeMillis();
+    }
+
+    private String noticeText() {
+        return notice != null && System.currentTimeMillis() - noticeAt < 2600 ? notice : null;
+    }
 
     /** 命中的行号，没命中返回 -1。 */
     private int hitRow(int mx, int my) {
         if (mx < contentX() || mx > contentX() + contentW()
                 || my < listTop() || my >= listBottom()) return -1;
-        int rh = rowH(LABELS.length);
-        for (int i = 0; i < LABELS.length; i++) {
+        int count = visibleCount();
+        int rh = rowH(count);
+        for (int i = 0; i < count; i++) {
             int ry = rowY(i);
             if (my >= ry && my <= ry + rh - 2 && ry + rh - 2 >= listTop()
                     && ry <= listBottom()) return i;
@@ -272,9 +404,14 @@ public final class CompanionSettingsScreen extends GlassScreen {
         InputFeedback.screenClick(event);
         int hit = Clicks.isLeft(event) ? hitRow((int) event.x(), (int) event.y()) : -1;
         pressedRow = hit;
-        if (hit == 12) {
+        if (hit >= 0 && baseIndex(hit) == 12) {
             draggingGamma = true;
             setGammaFromX(event.x());
+            return true;
+        }
+        if (hit >= 0 && baseIndex(hit) == ROW_VOLUME) {
+            draggingVolume = true;
+            setVolumeFromX(event.x());
             return true;
         }
         if (hit >= 0) return true;
@@ -285,6 +422,10 @@ public final class CompanionSettingsScreen extends GlassScreen {
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (draggingGamma) {
             setGammaFromX(event.x());
+            return true;
+        }
+        if (draggingVolume) {
+            setVolumeFromX(event.x());
             return true;
         }
         return super.mouseDragged(event, dragX, dragY);
@@ -299,9 +440,17 @@ public final class CompanionSettingsScreen extends GlassScreen {
             Gamma.save();
             return true;
         }
+        if (draggingVolume) {
+            draggingVolume = false;
+            try {
+                CompanionClientConfig.SPEC.save();
+            } catch (Throwable ignored) {
+            }
+            return true;
+        }
         if (row >= 0) {
             int hit = Clicks.isLeft(event) ? hitRow((int) event.x(), (int) event.y()) : -1;
-            if (hit == row) apply(row);
+            if (hit == row) apply(baseIndex(row));
             return true;
         }
         return super.mouseReleased(event);
@@ -326,6 +475,8 @@ public final class CompanionSettingsScreen extends GlassScreen {
                 Extreme.toggle();
                 if (!Extreme.enabled()) Extreme.tick(mc);
             }
+            case 37 -> SuperExtreme.toggle();
+            case 38 -> I18n.cycle();
             case 10 -> mc.setScreenAndShow(new LanScreen(this));
             case 11 -> Credits.open(this);
             case 12 -> {
@@ -382,13 +533,23 @@ public final class CompanionSettingsScreen extends GlassScreen {
                 } catch (Throwable ignored) {
                 }
             }
-            case 18 -> MusicPicker.openFolder(f -> {
-                if (f == null) return;
-                if (MusicPlayer.setFolder(f)) {
-                    if (MusicPlayer.count() > 0) MusicPlayer.playAt(0);
-                    MusicHud.reopenCard();
-                }
-            });
+            case 18 -> {
+                notice("正在打开选择框…");
+                MusicPicker.openFolder(f -> {
+                    if (f == null) {
+                        String err = MusicPicker.lastError();
+                        notice(err == null ? "已取消选择文件夹" : err);
+                        return;
+                    }
+                    if (MusicPlayer.setFolder(f)) {
+                        if (MusicPlayer.count() > 0) MusicPlayer.playAt(0);
+                        MusicHud.reopenCard();
+                        notice("音乐目录已更新");
+                    } else {
+                        notice("这个文件夹不能用");
+                    }
+                });
+            }
             case 19 -> {
                 java.io.File dir = MusicPlayer.folder();
                 if (dir != null) FileUtil.openInSystem(dir);
@@ -409,17 +570,26 @@ public final class CompanionSettingsScreen extends GlassScreen {
             case 26 -> CompanionConfig.setDollPos("right".equals(CompanionConfig.dollPos()) ? "left" : "right");
             case 27 -> CompanionConfig.setDollSize((CompanionConfig.dollSize() + 1) % 3);
             case 28 -> mc.setScreenAndShow(new OnlineMusicScreen(this));
-            case 29 -> TitleBackgroundPicker.open(file -> {
-                if (file == null) return;
-                String extension = file.getName().substring(file.getName().lastIndexOf('.') + 1)
-                        .toLowerCase(java.util.Locale.ROOT);
-                if (!java.util.Set.of("png", "jpg", "jpeg", "bmp", "mp4").contains(extension)) {
-                    LOG.warn("[xl-title] 不支持的标题背景文件：{}", file.getAbsolutePath());
-                    return;
-                }
-                CompanionClientConfig.TITLE_BACKGROUND.set(file.getAbsolutePath());
-                saveTitleConfig();
-            });
+            case 29 -> {
+                notice("正在打开选择框…");
+                TitleBackgroundPicker.open(file -> {
+                    if (file == null) {
+                        String err = TitleBackgroundPicker.lastError();
+                        notice(err == null ? "已取消选择背景" : err);
+                        return;
+                    }
+                    String extension = file.getName().substring(file.getName().lastIndexOf('.') + 1)
+                            .toLowerCase(java.util.Locale.ROOT);
+                    if (!java.util.Set.of("png", "jpg", "jpeg", "bmp", "mp4").contains(extension)) {
+                        LOG.warn("[xl-title] 不支持的标题背景文件：{}", file.getAbsolutePath());
+                        notice("仅支持 PNG / JPG / BMP / MP4");
+                        return;
+                    }
+                    CompanionClientConfig.TITLE_BACKGROUND.set(file.getAbsolutePath());
+                    saveTitleConfig();
+                    notice("标题背景已更新");
+                });
+            }
             case 30 -> {
                 CompanionClientConfig.TITLE_BACKGROUND.set("");
                 saveTitleConfig();
@@ -437,10 +607,18 @@ public final class CompanionSettingsScreen extends GlassScreen {
             }
             case 33 -> CompanionConfig.setKeyBadge(!CompanionConfig.keyBadgeEnabled());
             case 34 -> mc.setScreenAndShow(new UltimateCustomScreen(this));
+            case ROW_VOLUME -> {
+                // 音量是拖动条，拖动时已经写入，这里不再切换
+            }
+            case 35 -> Theme.toggleLight();
+            case 36 -> {
+                Theme.toggleSimple();
+                listScroll = 0;
+            }
             default -> Theme.cycle();
         }
         // 音乐那几行改完立刻写回 launcher.properties，启动器那边看到的就是同一份
-        if (index >= 13 && index <= 21) {
+        if ((index >= 13 && index <= 21) || index == ROW_VOLUME) {
             try {
                 MusicSync.push();
             } catch (Throwable ignored) {

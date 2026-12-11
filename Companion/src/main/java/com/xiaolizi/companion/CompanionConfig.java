@@ -46,6 +46,75 @@ public final class CompanionConfig {
         }
     }
 
+    // ------------------------------------------------------------ Kids 动作
+
+    /** 玩家眨眼。 */
+    public static boolean kidsBlink() {
+        return bool("kids.blink", true);
+    }
+
+    /** 披风在原有摆动上再叠一层微风。 */
+    public static boolean kidsCape() {
+        return bool("kids.cape", true);
+    }
+    // ------------------------------------------------------------ 堆叠
+
+    /** 普通物品的新堆叠上限（原版上限 64，这里默认 99）。 */
+    public static int stackLimit() {
+        try {
+            return Math.max(65, Math.min(99, Integer.parseInt(DATA.getProperty("stack.limit", "99").trim())));
+        } catch (Throwable ignored) {
+            return 99;
+        }
+    }
+
+    /** 有耐久的工具 / 武器 / 护甲叠多少个一组。 */
+    public static int gearStack() {
+        try {
+            return Math.max(2, Math.min(99, Integer.parseInt(DATA.getProperty("stack.gear", "16").trim())));
+        } catch (Throwable ignored) {
+            return 16;
+        }
+    }
+
+    /** 装备爆掉后自动从背包补一件同款。 */
+    public static boolean gearAutoReplace() {
+        return bool("stack.autoreplace", true);
+    }
+    // ------------------------------------------------------------ 实用小工具
+
+    /** 死亡时在聊天栏播报坐标（可点击复制）。 */
+    public static boolean deathCoords() {
+        return bool("qol.deathcoords", true);
+    }
+
+    /** 手上/身上装备耐久低于这个百分比时提示；0 表示关闭。 */
+    public static int durabilityWarnPercent() {
+        try {
+            return Math.max(0, Math.min(50, Integer.parseInt(DATA.getProperty("qol.dura", "10").trim())));
+        } catch (Throwable ignored) {
+            return 10;
+        }
+    }
+    // ------------------------------------------------------------ 尸体
+
+    /** 死后是否在原地生成一具可搜刮的遗体。 */
+    public static boolean corpseEnabled() {
+        return bool("corpse", true);
+    }
+
+    public static void setCorpseEnabled(boolean on) {
+        put("corpse", Boolean.toString(on));
+    }
+
+    /** 遗体的存在时间（分钟），到点后剩余物品与经验掉在原地。 */
+    public static int corpseMinutes() {
+        try {
+            return Math.max(1, Math.min(120, Integer.parseInt(DATA.getProperty("corpse.minutes", "20").trim())));
+        } catch (Throwable ignored) {
+            return 20;
+        }
+    }
     // ------------------------------------------------------------ 角标
 
     public static boolean badgeEnabled() {
@@ -64,6 +133,11 @@ public final class CompanionConfig {
 
     public static void setHud(boolean on) {
         put("hud", Boolean.toString(on));
+    }
+
+    /** 自定义 Chromium 可执行文件；留空自动找 Edge / Chrome。 */
+    public static String browserPath() {
+        return DATA.getProperty("browser.path", "").trim();
     }
 
     public static String hudPos() {
@@ -366,6 +440,62 @@ public final class CompanionConfig {
             case 2 -> "大";
             default -> "中";
         };
+    }
+
+    // ------------------------------------------------------------ AI 对话
+
+    /** OpenAI 兼容接口地址；留空时聊天里提示去设置。 */
+    public static String aiBaseUrl() {
+        return DATA.getProperty("ai.baseUrl", "").trim();
+    }
+
+    public static void setAiBaseUrl(String value) {
+        put("ai.baseUrl", value == null ? "" : value.trim());
+    }
+
+    /** API Key；本地 Ollama 一类不校验 Key 的服务可以留空。 */
+    public static String aiApiKey() {
+        return DATA.getProperty("ai.apiKey", "").trim();
+    }
+
+    public static void setAiApiKey(String value) {
+        put("ai.apiKey", value == null ? "" : value.trim());
+    }
+
+    public static String aiModel() {
+        String model = DATA.getProperty("ai.model", "").trim();
+        return model.isEmpty() ? "gpt-4o-mini" : model;
+    }
+
+    public static void setAiModel(String value) {
+        put("ai.model", value == null ? "" : value.trim());
+    }
+
+    /** AI 回复里带 [[cmd:...]] 时，是否真的把指令发给服务器。 */
+    public static boolean aiCommands() {
+        return bool("ai.commands", true);
+    }
+
+    public static void setAiCommands(boolean enabled) {
+        put("ai.commands", Boolean.toString(enabled));
+    }
+
+    /** AI 回复里带 [[say:...]] 时，是否替玩家把这句话发到当前服务器聊天栏。 */
+    public static boolean aiChat() {
+        return bool("ai.chat", true);
+    }
+
+    public static void setAiChat(boolean enabled) {
+        put("ai.chat", Boolean.toString(enabled));
+    }
+
+    /** 额外的角色设定；留空就用内置的 Minecraft 助手提示词。 */
+    public static String aiPersona() {
+        return DATA.getProperty("ai.persona", "").trim();
+    }
+
+    public static void setAiPersona(String value) {
+        put("ai.persona", value == null ? "" : value.trim());
     }
 
     // ------------------------------------------------------------ 底层

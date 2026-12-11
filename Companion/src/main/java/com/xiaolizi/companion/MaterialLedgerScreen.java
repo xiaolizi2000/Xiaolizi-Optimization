@@ -56,9 +56,9 @@ public final class MaterialLedgerScreen extends GlassScreen {
                 value = count.placed() + "/" + count.required() + " 已放，缺 " + count.missing();
             }
             g.text(font, fit(title, contentW() - 120), contentX() + 10, y + 7,
-                    Paint.withAlpha(hover ? 0xF6FCF8 : 0xDCE8E2, fade()), false);
+                    Paint.withAlpha(hover ? Theme.ink() : Theme.ink(), fade()), false);
             g.text(font, fit(value, contentW() / 2), contentX() + contentW() - 10 - font.width(fit(value, contentW() / 2)),
-                    y + 7, Paint.withAlpha(hover ? accent() : 0x9FB2AA, fade()), false);
+                    y + 7, Paint.withAlpha(hover ? accent() : Theme.inkMuted(), fade()), false);
         }
         endListClip(g);
         drawScrollBar(g, total, avail);
@@ -83,7 +83,7 @@ public final class MaterialLedgerScreen extends GlassScreen {
         int y = listTop() + 3;
         int barHeight = Math.max(16, available * available / total);
         int barY = y + (int) ((available - barHeight) * (listScroll / Math.max(1, total - available)));
-        Paint.roundRect(g, x, y, 4, available, 2, Paint.withAlpha(0xFFFFFF, 22));
+        Paint.roundRect(g, x, y, 4, available, 2, Paint.withAlpha(Theme.pick(0xFFFFFF, 0x17211D), Theme.mixAlpha(22, 40)));
         Paint.roundRect(g, x, barY, 4, barHeight, 3, Paint.withAlpha(accent(), 205));
     }
 
