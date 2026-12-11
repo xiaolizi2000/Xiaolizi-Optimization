@@ -153,7 +153,8 @@ public abstract class GlassScreen extends Screen {
     /** 标题区。 */
     protected void drawHeader(GuiGraphicsExtractor g, String title, String subtitle, String rightNote) {
         int f = fade();
-        Glass.header(g, this.font, contentX(), panelY() + 15, contentW(), title, subtitle, rightNote, accent(), f);
+        Glass.header(g, this.font, contentX(), panelY() + 15, contentW(), title, subtitle, rightNote,
+                accent(), f, headerH() >= 50 ? 2 : 1);
         Glass.divider(g, contentX(), panelY() + headerH() - 8, contentW(), f);
     }
 
@@ -162,9 +163,14 @@ public abstract class GlassScreen extends Screen {
         int f = fade();
         int y = panelY() + panelH() - footerH();
         Glass.divider(g, contentX(), y, contentW(), f);
-        g.text(this.font, hint, contentX(), y + 9, Paint.withAlpha(Theme.inkMuted(), f), false);
-        if (right != null && !right.isEmpty()) {
-            g.text(this.font, right, contentX() + contentW() - this.font.width(right), y + 9,
+        String hintText = I18n.tr(hint);
+        String rightText = right == null ? "" : I18n.tr(right);
+        int rightW = rightText.isEmpty() ? 0 : Math.min(font.width(rightText), Math.max(20, contentW() / 3));
+        if (!rightText.isEmpty()) rightText = Glass.fit(this.font, rightText, rightW);
+        hintText = Glass.fit(this.font, hintText, Math.max(20, contentW() - (rightW > 0 ? rightW + 14 : 0)));
+        g.text(this.font, hintText, contentX(), y + 9, Paint.withAlpha(Theme.inkMuted(), f), false);
+        if (!rightText.isEmpty()) {
+            g.text(this.font, rightText, contentX() + contentW() - this.font.width(rightText), y + 9,
                     Paint.withAlpha(accent(), f), false);
         }
     }

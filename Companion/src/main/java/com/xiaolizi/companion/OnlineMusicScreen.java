@@ -90,7 +90,7 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
         int x = contentX();
         int w = contentW();
 
-        drawHeader(g, "在线音乐", "歌曲客优先，网易云补源，自动换到可播版本", busy ? "正在解析…" : status);
+        drawHeader(g, "在线音乐", "歌曲客优先，网易云补源，自动换到可播版本", "");
 
         // 搜索框：一条深色圆角底，框本身去掉边框，看着像同一个抽屉里的输入行
         Paint.roundRect(g, x, listTop() + 3, w, 26, 8, Paint.withAlpha(Theme.field(), (int) (215 * t)));
@@ -133,8 +133,17 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
             bar.hide();
         }
 
-        String foot = (!notice.isEmpty() && Util.getMillis() - noticeAt < 4000) ? notice : "点击结果播放，滚轮浏览列表";
-        drawFooter(g, foot, songs.size() + " 条");
+        String foot;
+        if (busy) {
+            foot = status;
+        } else if (!notice.isEmpty() && Util.getMillis() - noticeAt < 4000) {
+            foot = notice;
+        } else if (!songs.isEmpty()) {
+            foot = "点击结果播放，滚轮浏览列表";
+        } else {
+            foot = status;
+        }
+        drawFooter(g, foot, songs.size() + " " + I18n.tr(" 条结果").trim());
     }
 
     /** 输入框里的字：空的时候是灰色提示，非空显示内容 + 一根会闪的光标。 */

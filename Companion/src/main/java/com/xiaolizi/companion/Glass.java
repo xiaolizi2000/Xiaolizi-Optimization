@@ -3,6 +3,8 @@ package com.xiaolizi.companion;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
+import java.util.List;
+
 /**
  * 毛玻璃面板：原版模糊打底 + 半透明深色玻璃 + 顶部高光 + 1px 描边 + 左侧强调条。
  *
@@ -81,16 +83,79 @@ public final class Glass {
         }
     }
 
-    /** 标题：左侧强调竖条 + 主副标题 + 右侧信息。 */
+    /** 标题：左侧强调竖条 + 主副标题 + 右侧信息。文字先翻译再量宽，避免外文溢出面板。 */
     public static void header(GuiGraphicsExtractor g, Font font, int x, int y, int w,
                               String title, String subtitle, String rightNote, int accent, int fade) {
+        header(g, font, x, y, w, title, subtitle, rightNote, accent, fade, 2);
+    }
+
+    public static void header(GuiGraphicsExtractor g, Font font, int x, int y, int w,
+                              String title, String subtitle, String rightNote, int accent, int fade,
+                              int subtitleLines) {
+        String titleText = I18n.tr(title);
+        String subtitleText = I18n.tr(subtitle);
+        String noteText = rightNote == null ? "" : I18n.tr(rightNote);
+
+        int noteW = 0;
+        if (!noteText.isEmpty() && w >= 260) {
+            int noteMax = Math.min(w / 3, w - 140);
+            noteText = fit(font, noteText, Math.max(40, noteMax));
+            noteW = font.width(noteText);
+        } else {
+            noteText = "";
+        }
+
+        int titleMax = w - 22 - (noteW > 0 ? noteW + 18 : 0);
+        titleText = fit(font, titleText, Math.max(40, titleMax));
+
         Paint.roundRect(g, x, y + 1, 3, 20, 2, Paint.withAlpha(accent, fade));
-        g.text(font, title, x + 11, y + 1, Paint.withAlpha(Theme.ink(), fade), false);
-        g.text(font, subtitle, x + 11, y + 13, Paint.withAlpha(Theme.inkSoft(), fade), false);
-        if (rightNote != null && !rightNote.isEmpty()) {
-            g.text(font, rightNote, x + w - font.width(rightNote), y + 6,
+        g.text(font, titleText, x + 11, y + 1, Paint.withAlpha(Theme.ink(), fade), false);
+        if (noteW > 0) {
+            g.text(font, noteText, x + w - noteW, y + 1,
                     Paint.withAlpha(Theme.inkMuted(), fade), false);
         }
+
+        List<String> lines = wrap(font, subtitleText, Math.max(40, w - 22), Math.max(1, subtitleLines));
+        for (int i = 0; i < lines.size(); i++) {
+            g.text(font, lines.get(i), x + 11, y + 13 + i * 10,
+                    Paint.withAlpha(Theme.inkSoft(), fade), false);
+        }
+    }
+
+    /** 单行截断，超宽补省略号。 */
+    public static String fit(Font font, String s, int maxW) {
+        if (s == null || s.isEmpty() || maxW <= 0) return "";
+        if (font.width(s) <= maxW) return s;
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            if (font.width(b.toString() + s.charAt(i) + "…") > maxW) break;
+            b.append(s.charAt(i));
+        }
+        return b.isEmpty() ? "…" : b + "…";
+    }
+
+    /** 按像素宽折行，最多 maxLines 行；最后一行超宽时截断。 */
+    private static List<String> wrap(Font font, String s, int maxW, int maxLines) {
+        List<String> out = new java.util.ArrayList<>();
+        if (s == null || s.isEmpty() || maxW <= 0 || maxLines <= 0) return out;
+        String rest = s.trim();
+        for (int line = 0; line < maxLines && !rest.isEmpty(); line++) {
+            if (font.width(rest) <= maxW || line == maxLines - 1) {
+                out.add(fit(font, rest, maxW));
+                break;
+            }
+            int cut = 1;
+            int lastSpace = -1;
+            for (int i = 0; i < rest.length(); i++) {
+                if (font.width(rest.substring(0, i + 1)) > maxW) break;
+                cut = i + 1;
+                if (rest.charAt(i) == ' ') lastSpace = i;
+            }
+            if (lastSpace > 2) cut = lastSpace;
+            out.add(rest.substring(0, cut).trim());
+            rest = rest.substring(cut).trim();
+        }
+        return out;
     }
 
     /** 分隔线：1px 亮线 + 下面 1px 暗线，做出凹槽感。 */
