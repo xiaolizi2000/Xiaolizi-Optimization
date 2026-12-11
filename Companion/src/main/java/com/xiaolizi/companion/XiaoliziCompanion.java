@@ -145,6 +145,9 @@ public final class XiaoliziCompanion {
                 InputConstants.KEY_N, keyCategory);
         downloadKey = new KeyMapping("key.xiaolizicompanion.download", InputConstants.Type.KEYBOARD,
                 InputConstants.KEY_O, keyCategory);
+        // 指南里写的就是 B；之前只建了字段没注册，导致 B 打不开浏览器。
+        browserKey = new KeyMapping("key.xiaolizicompanion.browser", InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_B, keyCategory);
         replayKey = new KeyMapping("key.xiaolizicompanion.replay", InputConstants.Type.KEYBOARD,
                 InputConstants.KEY_R, keyCategory);
         modBus.addListener(this::onRegisterKeys);

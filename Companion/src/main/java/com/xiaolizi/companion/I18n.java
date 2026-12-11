@@ -49,6 +49,8 @@ public final class I18n {
     private static final Map<String, Map<String, String>> CACHE = new LinkedHashMap<>();
     private static Map<String, String> english;
     private static String lastLogged;
+    /** 绘制歌曲名、玩家名、文件名这类“内容”时临时关闭翻译，避免把《晴天》画成 Sunny day。 */
+    private static final ThreadLocal<Boolean> RAW = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     private static final java.util.regex.Pattern P_LINE = java.util.regex.Pattern.compile("^第 (\\d+) 格$");
     private static final java.util.regex.Pattern P_NUM = java.util.regex.Pattern.compile("^([0-9]+(?:\\.[0-9]+)?) (格|块|首|项|个|件|分|条|次|点|种|组|档|秒|倍|区块)$");
@@ -107,8 +109,14 @@ public final class I18n {
         english = null;
     }
 
+    /** 动态内容（歌名、歌手、输入框里的歌名）绘制期间关掉自动翻译。 */
+    public static void raw(boolean on) {
+        RAW.set(on);
+    }
+
     public static String tr(String s) {
         if (s == null || s.isEmpty() || s.length() > 500) return s;
+        if (RAW.get()) return s;
         String c = code();
         if (ZH_CN.equals(c)) return s;
         Map<String, String> table = table(c);
@@ -138,6 +146,7 @@ public final class I18n {
     /** 只翻纯文本组件；带 siblings / 翻译键的组件原样返回。 */
     public static Component component(Component c) {
         if (c == null) return null;
+        if (RAW.get()) return c;
         try {
             if (c.getContents() instanceof PlainTextContents plain) {
                 String src = plain.text();

@@ -46,6 +46,7 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
     private String notice = "";
     private long noticeAt;
     private boolean opened;
+    private boolean initialised;
 
     private Identifier textureId;
     private DynamicTexture texture;
@@ -78,11 +79,13 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
 
     @Override
     protected void init() {
-        this.opened = false;
         this.pageX = 8;
         this.pageY = PAGE_TOP;
         this.pageW = Math.max(1, this.width - 16);
         this.pageH = Math.max(1, this.height - PAGE_TOP - 8);
+        if (initialised) return; // 窗口缩放会再次 init，不要把已经打开的页面打回起始页。
+        initialised = true;
+        this.opened = false;
         this.guideActive = true;
         this.tab = null;
         this.address = "xiaolizi://guide";
@@ -96,7 +99,16 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
     }
 
     public static void open(Screen parent) {
-        Minecraft.getInstance().setScreenAndShow(new ChromeBrowserScreen(parent));
+        openWeb(parent, "https://www.bing.com/");
+    }
+
+    /** 直接带着网址开浏览器；指南仍是顶部的第一个标签，随时能切回去。 */
+    public static void openWeb(Screen parent, String url) {
+        // 进界面就开始拉 Chromium，等用户点 + / 输网址时通常已经热好了。
+        CdpBrowser.startAsync();
+        ChromeBrowserScreen screen = new ChromeBrowserScreen(parent);
+        screen.debugUrl = url == null || url.isBlank() ? "https://www.bing.com/" : url;
+        Minecraft.getInstance().setScreenAndShow(screen);
     }
 
     /** 开发自测入口：带地址直接开浏览器，只在 -Dxl.browser.test 下调用。 */
@@ -271,7 +283,7 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
         drawTool(g, reloadRect, "⟳", mouseX, mouseY, accent);
 
         int addrX = bx + 80;
-        int addrW = Math.max(60, width - addrX - 86);
+        int addrW = Math.max(60, width - addrX - 96);
         addressRect = new int[]{addrX, ty, addrW, th};
         Paint.roundRect(g, addrX, ty, addrW, th, 7,
                 light ? (editingAddress ? 0xFFFFFF : 0xEDF3EF) : (editingAddress ? 0xFF223035 : 0xFF1A2428));
@@ -519,6 +531,10 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
                 return true;
             }
             onClose();
+            return true;
+        }
+        if (key == 294) { // F5 刷新当前网页，和桌面浏览器一致
+            if (!guideActive && tab != null) tab.reload();
             return true;
         }
         if (editingAddress) {
