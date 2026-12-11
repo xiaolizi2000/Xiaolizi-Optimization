@@ -1,0 +1,38 @@
+name: import-companion
+
+on:
+  push:
+    paths:
+      - 'Companion-import/ready.flag'
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download and extract
+        run: |
+          URL="$(cat Companion-import/ready.flag)"
+          curl -fL "$URL" -o /tmp/companion.zip
+          unzip -o /tmp/companion.zip -d .
+
+      - name: Commit Companion
+        run: |
+          git config user.name "xiaolizi2000"
+          git config user.email "xiaolizi2000@users.noreply.github.com"
+          git add Companion
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "Update Companion build"; git push; fi
+
+      - name: Remove importer
+        run: |
+          git pull --rebase
+          git rm -r Companion-import
+          git rm .github/workflows/import-companion.yml
+          git commit -m "Remove Companion importer"
+          git push
