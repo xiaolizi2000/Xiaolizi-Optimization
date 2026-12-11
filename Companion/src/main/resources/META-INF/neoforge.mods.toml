@@ -1,14 +1,14 @@
 modLoader = "javafml"
 loaderVersion = "[1,)"
 license = "All Rights Reserved"
-issueTrackerURL = "https://github.com/xiaolizi/launcher/issues"
+issueTrackerURL = "https://github.com/xiaolizi2000/Xiaolizi-Optimization/issues"
 
 [[mods]]
 modId = "xiaolizicompanion"
 version="1.4.1"
 displayName = "Xiaolizi's Companion"
 authors = "Xiaolizi"
-displayURL = "https://github.com/xiaolizi/launcher"
+displayURL = "https://github.com/xiaolizi2000/Xiaolizi-Optimization/tree/main/Companion"
 logoFile = "xiaolizi_companion.png"
 description = '''
 Xiaolizi's Launcher 的游戏内伴侣。
