@@ -13,21 +13,23 @@
 html,body{height:100%}
 body{
   margin:0;
-  background:
-    radial-gradient(900px 520px at 50% 36%,rgba(130,170,96,.10),transparent 68%),
-    radial-gradient(1000px 700px at 50% 115%,rgba(0,0,0,.42),transparent 70%),
-    var(--bg);
+  background:#0b0d0a;
   color:var(--ink);
   font-family:"Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif;
   overflow:hidden;
 }
-body:before{
-  content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;
-  background-image:
-    linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
-  background-size:32px 32px,32px 32px;
-  mask-image:linear-gradient(to bottom,rgba(0,0,0,.45),transparent 82%);
+.scene{
+  position:fixed;
+  inset:-16px;
+  background:url("start-bg.jpg") center/cover no-repeat,#0b0d0a;
+  filter:brightness(.72) saturate(1.06);
+  transform:scale(1.02);
+}
+.shade{
+  position:fixed;inset:0;pointer-events:none;
+  background:
+    radial-gradient(1000px 620px at 50% 44%,rgba(0,0,0,.08),rgba(0,0,0,.42) 100%),
+    linear-gradient(180deg,rgba(4,6,4,.50),rgba(4,6,4,.12) 30%,rgba(4,6,4,.20) 68%,rgba(4,6,4,.58));
 }
 .main{
   position:relative;z-index:2;
@@ -42,7 +44,7 @@ body:before{
   width:min(660px,86vw);
   height:auto;
   margin-bottom:34px;
-  filter:drop-shadow(0 7px 0 rgba(0,0,0,.40));
+  filter:drop-shadow(0 7px 0 rgba(0,0,0,.46)) drop-shadow(0 2px 8px rgba(0,0,0,.42));
 }
 .search{
   width:min(660px,88vw);
@@ -97,6 +99,9 @@ button svg{filter:drop-shadow(2px 2px 0 #373737);transition:filter .10s steps(2)
 </style>
 </head>
 <body>
+<div class="scene"></div>
+<div class="shade"></div>
+
 <main class="main">
   <img class="wordmark" src="start-wordmark.png" alt="MINECRAFT · XIAOLIZI'S BROWSER">
 
