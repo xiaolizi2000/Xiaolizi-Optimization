@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MINECRAFT · 搜索</title>
+<title>MINECRAFT</title>
 <style>
 :root{
   --bg:#12140f;
   --ink:#f2f3e8;
+  --accent:#1FC97A;
+  --accent-deep:#12A863;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -48,50 +50,49 @@ body{
 }
 .search{
   width:min(660px,88vw);
+  height:52px;
   display:flex;
-  align-items:center;
-  border:6px solid transparent;
-  border-image:url("start-button.png") 3 fill / 6px stretch;
-  image-rendering:pixelated;
-  filter:drop-shadow(0 8px 15px rgba(0,0,0,.40));
+  align-items:stretch;
+  overflow:hidden;
+  border-radius:26px;
+  background:#fff;
+  box-shadow:0 14px 34px rgba(0,0,0,.40);
+  transition:box-shadow .16s ease;
 }
 .search:focus-within{
-  border-image-source:url("start-button-active.png");
+  box-shadow:0 16px 38px rgba(0,0,0,.44);
 }
 input{
   flex:1;min-width:0;
-  height:48px;
-  padding:0 10px 0 16px;
+  padding:0 20px 0 24px;
   border:0;
   outline:0;
   background:transparent;
-  color:#f4f4f4;
-  font:700 17px/46px "Microsoft YaHei UI","Microsoft YaHei",Consolas,monospace;
-  text-shadow:2px 2px 0 #373737;
+  color:#202522;
+  caret-color:var(--accent);
+  font:400 17px/52px "Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif;
 }
-input::placeholder{
-  color:#d3d3d3;
-  font-weight:700;
-  text-shadow:1px 1px 0 #373737;
-}
+input::placeholder{color:transparent}
 input::-webkit-search-cancel-button{display:none}
 button{
-  flex:0 0 auto;
-  width:48px;height:48px;
+  flex:0 0 72px;
+  width:72px;
   border:0;
   padding:0;
   cursor:pointer;
-  background:transparent;
+  background:var(--accent);
   color:#fff;
   display:grid;place-items:center;
+  transition:filter .14s ease;
 }
-button:hover svg{filter:drop-shadow(2px 2px 0 #373737) brightness(1.22)}
-button:active svg{transform:translate(1px,2px)}
-button svg{filter:drop-shadow(2px 2px 0 #373737);transition:filter .10s steps(2),transform .10s steps(2)}
+button:hover{filter:brightness(1.10)}
+button:active{filter:brightness(.94)}
+button svg{display:block;width:23px;height:23px}
 @media (max-width:620px){
   .wordmark{width:88vw;margin-bottom:26px}
-  input{height:44px;font-size:15px;line-height:42px}
-  button{width:44px;height:44px}
+  .search{height:48px;border-radius:24px}
+  input{font-size:15px;line-height:48px;padding-left:20px}
+  button{flex-basis:64px;width:64px}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important}
@@ -106,16 +107,11 @@ button svg{filter:drop-shadow(2px 2px 0 #373737);transition:filter .10s steps(2)
   <img class="wordmark" src="start-wordmark.png" alt="MINECRAFT · XIAOLIZI'S BROWSER">
 
   <form class="search" action="https://cn.bing.com/search" method="get" target="_self" autocomplete="off">
-    <input id="q" name="q" type="search" placeholder="搜索 Minecraft 知识，回车直达 Bing" autofocus>
+    <input id="q" name="q" type="search" aria-label="搜索" autofocus>
     <button type="submit" aria-label="搜索">
-      <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-        <rect x="2" y="2" width="7" height="2" fill="#fff"/>
-        <rect x="2" y="9" width="7" height="2" fill="#fff"/>
-        <rect x="2" y="4" width="2" height="5" fill="#fff"/>
-        <rect x="7" y="4" width="2" height="5" fill="#fff"/>
-        <rect x="8" y="8" width="2" height="2" fill="#fff"/>
-        <rect x="10" y="10" width="2" height="2" fill="#fff"/>
-        <rect x="12" y="12" width="2" height="2" fill="#fff"/>
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6.6" stroke="#fff" stroke-width="2.1"/>
+        <path d="M15.5 15.5L20 20" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/>
       </svg>
     </button>
   </form>
