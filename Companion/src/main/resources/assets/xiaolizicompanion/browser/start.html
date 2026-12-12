@@ -6,184 +6,255 @@
 <title>小栗子起始页</title>
 <style>
 :root{
-  --ink:#17211d;
-  --muted:#6b7a73;
-  --line:rgba(23,33,29,.10);
-  --green:#1f8a62;
-  --green-deep:#126447;
-  --card:rgba(255,255,255,.78);
+  --ink:#f2f4e8;
+  --dim:#c7cfb8;
+  --gold:#ffff55;
+  --grass:#78c043;
+  --grass-deep:#3f7a22;
+  --dirt:#8a5a2b;
+  --panel:#1b1e19;
+  --edge:#0b0d0a;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
 body{
   margin:0;
   color:var(--ink);
-  font-family:"Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;
-  background:
-    radial-gradient(900px 520px at 12% -4%, rgba(174,232,205,.72), transparent 62%),
-    radial-gradient(820px 520px at 92% 8%, rgba(198,222,246,.78), transparent 60%),
-    radial-gradient(900px 620px at 50% 112%, rgba(232,243,209,.66), transparent 66%),
-    #f5f8f6;
+  font-family:"Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif;
+  background:#315322;
   overflow:hidden;
 }
-body:before{
-  content:"";
+.scene{
   position:fixed;
-  inset:0;
-  pointer-events:none;
-  background-image:linear-gradient(rgba(255,255,255,.28) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.28) 1px,transparent 1px);
-  background-size:44px 44px;
-  mask-image:linear-gradient(to bottom,rgba(0,0,0,.55),transparent 78%);
+  inset:-28px;
+  background:url("start-bg.jpg") center/cover no-repeat,#315322;
+  filter:blur(2.4px) saturate(1.08) brightness(.88);
+  transform:scale(1.06);
+  animation:drift 54s ease-in-out infinite alternate;
+}
+@keyframes drift{
+  from{transform:scale(1.06) translate3d(-10px,-6px,0)}
+  to{transform:scale(1.11) translate3d(10px,6px,0)}
+}
+.shade{
+  position:fixed;inset:0;
+  background:
+    radial-gradient(1100px 620px at 50% 30%,rgba(10,18,8,.10),rgba(8,12,7,.48) 78%),
+    linear-gradient(180deg,rgba(6,10,5,.52),rgba(6,10,5,.08) 28%,rgba(6,10,5,.16) 66%,rgba(6,10,5,.60));
+  box-shadow:inset 0 0 220px 54px rgba(0,0,0,.32);
+}
+.scan{
+  position:fixed;inset:0;pointer-events:none;opacity:.13;
+  background-image:
+    linear-gradient(rgba(0,0,0,.30) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,0,0,.18) 1px,transparent 1px);
+  background-size:4px 4px,4px 4px;
+  mix-blend-mode:multiply;
 }
 .top{
-  position:fixed;
-  top:0;left:0;right:0;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  padding:22px 28px;
-  font-size:13px;
-  color:var(--muted);
-  z-index:2;
+  position:fixed;top:0;left:0;right:0;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 28px;
+  z-index:4;
 }
 .brand{
-  display:flex;align-items:center;gap:9px;
-  color:var(--ink);
-  font-weight:650;
-  letter-spacing:.04em;
+  display:flex;align-items:center;gap:10px;
+  color:#f4f6e9;
+  font:700 12px/1 Consolas,"Courier New",monospace;
+  letter-spacing:.18em;
+  text-shadow:2px 2px 0 #000;
 }
 .mark{
-  width:22px;height:22px;
-  border-radius:7px;
-  background:linear-gradient(145deg,#72d6a8,#1f8a62);
-  box-shadow:0 6px 16px rgba(31,138,98,.24);
+  width:26px;height:26px;
+  border:3px solid #15200f;
+  background:linear-gradient(180deg,#8fe04b 0 34%,#4e9628 34% 42%,#8a5a2b 42% 100%);
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,.34),
+    inset -3px -3px 0 rgba(0,0,0,.42),
+    0 3px 0 rgba(0,0,0,.35);
   position:relative;
 }
 .mark:after{
-  content:"";
-  position:absolute;inset:6px;
-  border-radius:4px;
-  background:rgba(255,255,255,.72);
+  content:"";position:absolute;left:3px;top:3px;width:5px;height:3px;
+  background:#c8f59d;
 }
-#clock{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#clock{
+  color:#eef1e2;
+  font:700 12px/1 Consolas,"Courier New",monospace;
+  letter-spacing:.12em;
+  text-shadow:2px 2px 0 #000;
+}
 .wrap{
+  position:relative;z-index:3;
   height:100%;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  padding:40px 24px 64px;
-  transform:translateY(-10px);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  padding:54px 24px 58px;
+  transform:translateY(-12px);
 }
-.hero{text-align:center;margin-bottom:26px}
+.hero{position:relative;text-align:center;margin-bottom:28px}
 .hero h1{
   margin:0;
-  font-size:46px;
-  line-height:1.08;
-  letter-spacing:-.035em;
-  font-weight:720;
-  color:#143428;
-  text-shadow:0 1px 0 rgba(255,255,255,.7);
+  color:#f3f7d6;
+  font:900 54px/1.06 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  letter-spacing:.05em;
+  text-shadow:
+    3px 0 0 #16210e,-3px 0 0 #16210e,0 3px 0 #16210e,0 -3px 0 #16210e,
+    2px 2px 0 #16210e,-2px 2px 0 #16210e,2px -2px 0 #16210e,-2px -2px 0 #16210e,
+    0 7px 0 #263a18,0 10px 18px rgba(0,0,0,.58);
 }
-.hero h1 span{color:var(--green-deep)}
+.hero h1 span{
+  color:#ffe45c;
+  text-shadow:
+    3px 0 0 #16210e,-3px 0 0 #16210e,0 3px 0 #16210e,0 -3px 0 #16210e,
+    0 7px 0 #263a18,0 10px 18px rgba(0,0,0,.58);
+}
 .hero p{
-  margin:11px 0 0;
-  font-size:14px;
-  color:var(--muted);
-  letter-spacing:.08em;
+  margin:13px 0 0;
+  color:#d6e2bb;
+  font:700 12px/1 Consolas,"Courier New",monospace;
+  letter-spacing:.28em;
+  text-shadow:2px 2px 0 #10200a;
 }
+.splash{
+  position:absolute;
+  right:-96px;bottom:4px;
+  color:var(--gold);
+  font:900 16px/1 "Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+  transform:rotate(-8deg);
+  text-shadow:2px 2px 0 #3b2a00;
+  animation:splash .9s ease-in-out infinite alternate;
+}
+@keyframes splash{from{transform:rotate(-8deg) scale(1)}to{transform:rotate(-8deg) scale(1.06)}}
 .search{
-  width:min(690px,88vw);
-  display:flex;
-  align-items:center;
-  gap:10px;
-  padding:8px 8px 8px 24px;
-  background:var(--card);
-  border:1px solid rgba(255,255,255,.78);
-  border-radius:999px;
-  box-shadow:0 22px 60px rgba(23,58,44,.14),0 4px 12px rgba(23,58,44,.06);
-  backdrop-filter:blur(18px) saturate(1.2);
-  transition:box-shadow .18s ease,border-color .18s ease,transform .18s ease;
+  width:min(720px,90vw);
+  display:flex;align-items:center;gap:10px;
+  padding:7px;
+  background:linear-gradient(180deg,#454545,#252525);
+  border:4px solid #171717;
+  border-radius:0;
+  box-shadow:
+    inset 2px 2px 0 #7a7a7a,
+    inset -2px -2px 0 #050505,
+    0 0 0 2px #070807,
+    0 16px 34px rgba(0,0,0,.46);
+  transition:border-color .13s steps(2),box-shadow .13s steps(2);
 }
 .search:focus-within{
-  border-color:rgba(31,138,98,.45);
-  box-shadow:0 26px 68px rgba(23,58,44,.18),0 0 0 4px rgba(31,138,98,.10);
-  transform:translateY(-1px);
+  border-color:#5d9f32;
+  box-shadow:
+    inset 2px 2px 0 #8f8f8f,
+    inset -2px -2px 0 #050505,
+    0 0 0 2px #0a0c08,
+    0 0 0 5px rgba(105,174,58,.20),
+    0 16px 34px rgba(0,0,0,.50);
 }
-.search svg{flex:0 0 auto;color:#64776e;margin-left:2px}
+.prompt{
+  color:#a9e57d;
+  font:900 18px/1 Consolas,"Courier New",monospace;
+  padding-left:7px;
+  text-shadow:2px 2px 0 #000;
+}
 input{
-  flex:1;
-  min-width:0;
+  flex:1;min-width:0;
   height:44px;
-  border:0;
+  border:3px solid #8c8c8c;
   outline:0;
-  background:transparent;
-  color:var(--ink);
-  font:400 18px/44px inherit;
-  letter-spacing:.01em;
+  padding:0 12px;
+  background:#050605;
+  color:#f0f0e8;
+  font:700 18px/38px Consolas,"Microsoft YaHei UI","Microsoft YaHei",monospace;
+  box-shadow:inset 3px 3px 0 #2b2b2b,inset -2px -2px 0 #000;
+  border-radius:0;
 }
-input::placeholder{color:#93a29a}
+input::placeholder{
+  color:#8e9a84;
+  font-weight:700;
+  letter-spacing:.03em;
+}
 button{
   flex:0 0 auto;
-  width:46px;height:46px;
-  border:0;
-  border-radius:50%;
+  width:50px;height:50px;
+  border:3px solid #14200d;
+  border-radius:0;
   cursor:pointer;
   color:#fff;
-  background:linear-gradient(145deg,#2ea474,#176f4c);
-  box-shadow:0 8px 18px rgba(31,138,98,.28);
-  display:grid;
-  place-items:center;
-  transition:transform .15s ease,box-shadow .15s ease;
+  background:
+    linear-gradient(180deg,#91df4d 0 28%,#5da32d 28% 40%,#8a5a2b 40% 100%);
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,.38),
+    inset -3px -3px 0 rgba(0,0,0,.40),
+    0 4px 0 #10180b;
+  display:grid;place-items:center;
+  transition:filter .12s steps(2),transform .12s steps(2),box-shadow .12s steps(2);
 }
-button:hover{transform:scale(1.045);box-shadow:0 10px 22px rgba(31,138,98,.36)}
-button:active{transform:scale(.98)}
+button:hover{filter:brightness(1.14);transform:translateY(-1px);box-shadow:inset 2px 2px 0 rgba(255,255,255,.38),inset -3px -3px 0 rgba(0,0,0,.40),0 5px 0 #10180b}
+button:active{transform:translate(1px,2px);box-shadow:inset 2px 2px 0 rgba(255,255,255,.25),inset -3px -3px 0 rgba(0,0,0,.45),0 1px 0 #10180b}
+button svg{image-rendering:pixelated;filter:drop-shadow(2px 2px 0 #1a2a10)}
 .chips{
-  display:flex;
-  flex-wrap:wrap;
-  justify-content:center;
-  gap:9px;
-  margin-top:20px;
-  width:min(690px,88vw);
+  display:flex;flex-wrap:wrap;justify-content:center;
+  gap:10px;margin-top:22px;
+  width:min(720px,90vw);
 }
 .chips a{
-  display:inline-flex;
-  align-items:center;
-  gap:7px;
-  padding:8px 13px;
-  border-radius:999px;
-  border:1px solid rgba(255,255,255,.72);
-  background:rgba(255,255,255,.54);
-  color:#43554c;
-  font-size:12.5px;
+  display:inline-flex;align-items:center;gap:8px;
+  padding:9px 14px;
+  border:3px solid #151515;
+  border-radius:0;
+  background:linear-gradient(180deg,#8b8b8b,#5b5b5b);
+  color:#fff;
+  font:700 13px/1 "Microsoft YaHei UI","Microsoft YaHei",Consolas,monospace;
+  letter-spacing:.04em;
   text-decoration:none;
-  box-shadow:0 4px 14px rgba(23,58,44,.05);
-  transition:background .15s ease,color .15s ease,transform .15s ease;
+  text-shadow:2px 2px 0 #2a2a2a;
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,.38),
+    inset -2px -2px 0 rgba(0,0,0,.48),
+    0 4px 0 #0d0d0d;
+  transition:filter .12s steps(2),transform .12s steps(2);
 }
-.chips a:hover{background:#fff;color:var(--green-deep);transform:translateY(-1px)}
-.dot{width:6px;height:6px;border-radius:50%;background:var(--green);opacity:.82}
+.chips a:hover{
+  filter:brightness(1.10) saturate(1.15);
+  transform:translateY(-1px);
+}
+.chips a:active{transform:translate(1px,2px);box-shadow:inset 2px 2px 0 rgba(255,255,255,.30),inset -2px -2px 0 rgba(0,0,0,.50),0 1px 0 #0d0d0d}
+.dot{
+  width:11px;height:11px;
+  border:2px solid #121212;
+  border-radius:0;
+  background:#7ac943;
+  box-shadow:inset 2px 2px 0 rgba(255,255,255,.34);
+}
+.dot.wiki{background:#b98a4a}
+.dot.mod{background:#5ec66a}
+.dot.git{background:#3a3a3a}
+.dot.bili{background:#ef7fa3}
 .foot{
-  position:fixed;
-  left:0;right:0;bottom:0;
-  display:flex;
-  justify-content:center;
-  padding:18px;
-  color:#84928b;
-  font-size:11.5px;
-  letter-spacing:.05em;
+  position:fixed;left:0;right:0;bottom:0;z-index:4;
+  display:flex;justify-content:center;
+  padding:14px 20px 16px;
+  color:#d9e2c8;
+  font:700 11px/1 Consolas,"Courier New",monospace;
+  letter-spacing:.10em;
+  text-shadow:2px 2px 0 #000;
 }
-@media (max-width:620px){
-  .hero h1{font-size:36px}
-  .top{padding:18px}
-  .search{padding-left:18px}
+@media (max-width:700px){
+  .hero h1{font-size:38px}
+  .splash{right:-52px;bottom:-6px;font-size:13px}
+  .top{padding:16px}
   input{font-size:16px}
+  .chips a{font-size:11.5px;padding:8px 11px}
 }
 @media (prefers-reduced-motion:reduce){
-  *{transition:none!important}
+  *{animation:none!important;transition:none!important}
 }
 </style>
 </head>
 <body>
+<div class="scene"></div>
+<div class="shade"></div>
+<div class="scan"></div>
+
 <div class="top">
   <div class="brand"><span class="mark"></span><span>XIAOLIZI START</span></div>
   <div id="clock"></div>
@@ -193,30 +264,34 @@ button:active{transform:scale(.98)}
   <section class="hero">
     <h1>小栗子<span>·</span>搜索</h1>
     <p>SEARCH THE WORLD WITH BING</p>
+    <div class="splash">直达 Bing！</div>
   </section>
 
   <form class="search" action="https://cn.bing.com/search" method="get" target="_self" autocomplete="off">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="10.8" cy="10.8" r="6.6" stroke="currentColor" stroke-width="1.8"/>
-      <path d="M15.8 15.8 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-    </svg>
-    <input id="q" name="q" type="search" placeholder="在 Bing 上搜索，回车直达" autofocus>
+    <span class="prompt">&gt;</span>
+    <input id="q" name="q" type="search" placeholder="输入关键词，按 Enter 直达 Bing" autofocus>
     <button type="submit" aria-label="搜索">
-      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M5 12h12M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <svg width="24" height="24" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="2" y="2" width="7" height="2" fill="#fff"/>
+        <rect x="2" y="9" width="7" height="2" fill="#fff"/>
+        <rect x="2" y="4" width="2" height="5" fill="#fff"/>
+        <rect x="7" y="4" width="2" height="5" fill="#fff"/>
+        <rect x="8" y="8" width="2" height="2" fill="#fff"/>
+        <rect x="10" y="10" width="2" height="2" fill="#fff"/>
+        <rect x="12" y="12" width="2" height="2" fill="#fff"/>
       </svg>
     </button>
   </form>
 
   <div class="chips">
-    <a href="https://minecraft.wiki/" target="_self"><span class="dot"></span>Minecraft Wiki</a>
-    <a href="https://modrinth.com/" target="_self"><span class="dot"></span>Modrinth</a>
-    <a href="https://github.com/xiaolizi2000/Xiaolizi-Optimization" target="_self"><span class="dot"></span>GitHub</a>
-    <a href="https://www.bilibili.com/" target="_self"><span class="dot"></span>哔哩哔哩</a>
+    <a href="https://minecraft.wiki/" target="_self"><span class="dot wiki"></span>Minecraft Wiki</a>
+    <a href="https://modrinth.com/" target="_self"><span class="dot mod"></span>Modrinth</a>
+    <a href="https://github.com/xiaolizi2000/Xiaolizi-Optimization" target="_self"><span class="dot git"></span>GitHub</a>
+    <a href="https://www.bilibili.com/" target="_self"><span class="dot bili"></span>哔哩哔哩</a>
   </div>
 </main>
 
-<div class="foot">Xiaolizi's Companion · 26.3 NeoForge</div>
+<div class="foot">Xiaolizi's Companion · 26.3 NeoForge · 1.4.1</div>
 
 <script>
 (function () {
