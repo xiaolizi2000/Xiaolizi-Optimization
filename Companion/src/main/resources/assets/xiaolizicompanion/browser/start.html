@@ -44,12 +44,12 @@ body:before{
   height:auto;
   filter:drop-shadow(0 7px 0 rgba(0,0,0,.42));
 }
-.tagline{
-  margin-top:17px;
-  color:#aeb9a3;
-  font:700 11.5px/1 Consolas,"Courier New",monospace;
-  letter-spacing:.28em;
-  text-shadow:2px 2px 0 #050704;
+.submark{
+  display:block;
+  width:min(370px,60vw);
+  height:auto;
+  margin-top:15px;
+  filter:drop-shadow(0 4px 0 rgba(0,0,0,.38));
 }
 .search{
   width:min(660px,88vw);
@@ -111,7 +111,7 @@ button svg{filter:drop-shadow(2px 2px 0 #373737);transition:filter .10s steps(2)
 }
 @media (max-width:620px){
   .logo{width:82vw}
-  .tagline{font-size:10px;letter-spacing:.20em}
+  .submark{width:60vw}
   .search{margin-top:30px}
   input{height:44px;font-size:15px;line-height:42px}
   button{width:44px;height:44px}
@@ -124,7 +124,7 @@ button svg{filter:drop-shadow(2px 2px 0 #373737);transition:filter .10s steps(2)
 <body>
 <main class="main">
   <img class="logo" src="start-logo.svg" alt="MINECRAFT">
-  <div class="tagline">XIAOLIZI COMPANION</div>
+  <img class="submark" src="start-browser-title.png" alt="XIAOLIZI'S BROWSER">
 
   <form class="search" action="https://cn.bing.com/search" method="get" target="_self" autocomplete="off">
     <input id="q" name="q" type="search" placeholder="搜索 Minecraft 知识，回车直达 Bing" autofocus>
