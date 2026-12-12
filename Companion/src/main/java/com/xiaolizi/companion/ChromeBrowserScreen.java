@@ -35,8 +35,10 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
     private static final int TAB_W = 132;
     private static final String HOME_ALIAS = "xiaolizi://home";
     private static final String START_RESOURCE = "/assets/xiaolizicompanion/browser/start.html";
-    private static final String START_LOGO_RESOURCE = "/assets/xiaolizicompanion/browser/start-logo.svg";
+    private static final String START_WORDMARK_RESOURCE = "/assets/xiaolizicompanion/browser/start-wordmark.png";
     private static final String START_BG_RESOURCE = "/assets/xiaolizicompanion/browser/start-bg.jpg";
+    private static final String FONT_SEVEN_RESOURCE = "/assets/xiaolizicompanion/browser/fonts/MinecraftSeven.woff2";
+    private static final String FONT_UNIFONT_RESOURCE = "/assets/xiaolizicompanion/browser/fonts/Unifont.woff2";
     private static final String START_BUTTON_RESOURCE = "/assets/xiaolizicompanion/browser/start-button.png";
     private static final String START_BUTTON_ACTIVE_RESOURCE = "/assets/xiaolizicompanion/browser/start-button-active.png";
 
@@ -123,13 +125,21 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
             try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(START_RESOURCE)) {
                 if (in != null) Files.copy(in, html, StandardCopyOption.REPLACE_EXISTING);
             }
-            Path logo = base.resolve("start-logo.svg");
-            try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(START_LOGO_RESOURCE)) {
-                if (in != null) Files.copy(in, logo, StandardCopyOption.REPLACE_EXISTING);
+            Path wordmark = base.resolve("start-wordmark.png");
+            try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(START_WORDMARK_RESOURCE)) {
+                if (in != null) Files.copy(in, wordmark, StandardCopyOption.REPLACE_EXISTING);
             }
             Path bg = base.resolve("start-bg.jpg");
             try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(START_BG_RESOURCE)) {
                 if (in != null) Files.copy(in, bg, StandardCopyOption.REPLACE_EXISTING);
+            }
+            Path fonts = base.resolve("fonts");
+            Files.createDirectories(fonts);
+            try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(FONT_SEVEN_RESOURCE)) {
+                if (in != null) Files.copy(in, fonts.resolve("MinecraftSeven.woff2"), StandardCopyOption.REPLACE_EXISTING);
+            }
+            try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(FONT_UNIFONT_RESOURCE)) {
+                if (in != null) Files.copy(in, fonts.resolve("Unifont.woff2"), StandardCopyOption.REPLACE_EXISTING);
             }
             Path button = base.resolve("start-button.png");
             try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(START_BUTTON_RESOURCE)) {

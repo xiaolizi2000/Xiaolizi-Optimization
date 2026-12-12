@@ -5,6 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MINECRAFT</title>
 <style>
+@font-face{
+  font-family:"Minecraft Seven";
+  src:url("fonts/MinecraftSeven.woff2") format("woff2");
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face{
+  font-family:"Unifont";
+  src:url("fonts/Unifont.woff2") format("woff2");
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
 :root{
   --bg:#12140f;
   --ink:#f2f3e8;
@@ -17,7 +31,7 @@ body{
   margin:0;
   background:#0b0d0a;
   color:var(--ink);
-  font-family:"Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif;
+  font-family:"Minecraft Seven","Unifont","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
   overflow:hidden;
 }
 .scene{
@@ -70,7 +84,7 @@ input{
   background:transparent;
   color:#202522;
   caret-color:var(--accent);
-  font:400 17px/52px "Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif;
+  font:400 20px/52px "Minecraft Seven","Unifont","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
 }
 input::placeholder{color:transparent}
 input::-webkit-search-cancel-button{display:none}
@@ -104,7 +118,7 @@ button svg{display:block;width:23px;height:23px}
 <div class="shade"></div>
 
 <main class="main">
-  <img class="wordmark" src="start-logo.svg" alt="MINECRAFT">
+  <img class="wordmark" src="start-wordmark.png" alt="MINECRAFT · XIAOLIZI'S BROWSER">
 
   <form class="search" action="https://cn.bing.com/search" method="get" target="_self" autocomplete="off">
     <input id="q" name="q" type="search" aria-label="搜索" autofocus>
