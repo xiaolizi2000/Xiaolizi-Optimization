@@ -8,7 +8,6 @@
 :root{
   --bg:#12140f;
   --ink:#f2f3e8;
-  --muted:#8e9884;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -35,27 +34,20 @@ body:before{
   min-height:100%;
   display:flex;flex-direction:column;
   align-items:center;justify-content:center;
-  padding:48px 24px 70px;
-  transform:translateY(-24px);
+  padding:40px 24px 60px;
+  transform:translateY(-16px);
 }
-.logo{
+.wordmark{
   display:block;
-  width:min(560px,78vw);
+  width:min(660px,86vw);
   height:auto;
-  filter:drop-shadow(0 7px 0 rgba(0,0,0,.42));
-}
-.submark{
-  display:block;
-  width:min(370px,60vw);
-  height:auto;
-  margin-top:15px;
-  filter:drop-shadow(0 4px 0 rgba(0,0,0,.38));
+  margin-bottom:34px;
+  filter:drop-shadow(0 7px 0 rgba(0,0,0,.40));
 }
 .search{
   width:min(660px,88vw);
   display:flex;
   align-items:center;
-  margin-top:38px;
   border:6px solid transparent;
   border-image:url("start-button.png") 3 fill / 6px stretch;
   image-rendering:pixelated;
@@ -94,25 +86,8 @@ button{
 button:hover svg{filter:drop-shadow(2px 2px 0 #373737) brightness(1.22)}
 button:active svg{transform:translate(1px,2px)}
 button svg{filter:drop-shadow(2px 2px 0 #373737);transition:filter .10s steps(2),transform .10s steps(2)}
-.hint{
-  margin-top:16px;
-  color:#7d8875;
-  font:700 11px/1 Consolas,"Microsoft YaHei UI","Microsoft YaHei",monospace;
-  letter-spacing:.10em;
-}
-.hint b{color:#b8c4ad;font-weight:700}
-.foot{
-  position:fixed;left:0;right:0;bottom:0;z-index:3;
-  display:flex;justify-content:center;
-  padding:16px 20px 18px;
-  color:#6f7a68;
-  font:700 10.5px/1 Consolas,"Courier New",monospace;
-  letter-spacing:.08em;
-}
 @media (max-width:620px){
-  .logo{width:82vw}
-  .submark{width:60vw}
-  .search{margin-top:30px}
+  .wordmark{width:88vw;margin-bottom:26px}
   input{height:44px;font-size:15px;line-height:42px}
   button{width:44px;height:44px}
 }
@@ -123,8 +98,7 @@ button svg{filter:drop-shadow(2px 2px 0 #373737);transition:filter .10s steps(2)
 </head>
 <body>
 <main class="main">
-  <img class="logo" src="start-logo.svg" alt="MINECRAFT">
-  <img class="submark" src="start-browser-title.png" alt="XIAOLIZI'S BROWSER">
+  <img class="wordmark" src="start-wordmark.png" alt="MINECRAFT · XIAOLIZI'S BROWSER">
 
   <form class="search" action="https://cn.bing.com/search" method="get" target="_self" autocomplete="off">
     <input id="q" name="q" type="search" placeholder="搜索 Minecraft 知识，回车直达 Bing" autofocus>
@@ -140,10 +114,6 @@ button svg{filter:drop-shadow(2px 2px 0 #373737);transition:filter .10s steps(2)
       </svg>
     </button>
   </form>
-
-  <div class="hint"><b>Enter</b> 搜索 · <b>Esc</b> 关闭</div>
 </main>
-
-<div class="foot">Xiaolizi's Companion · 1.4.1 · 26.3 NeoForge</div>
 </body>
 </html>
