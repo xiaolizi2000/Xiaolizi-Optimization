@@ -30,10 +30,17 @@ final class ImeGate {
     static void tick(Minecraft mc) {
         try {
             boolean focused = false;
+            boolean customText = false;
             Screen screen = mc.gui.screen();
             if (screen != null) {
-                focused = screen.getFocused() instanceof EditBox
-                        || (screen instanceof TextInputOwner owner && owner.wantsTextInput());
+                boolean editBoxFocused = screen.getFocused() instanceof EditBox;
+                customText = screen instanceof TextInputOwner owner && owner.wantsTextInput();
+                focused = editBoxFocused || customText;
+                // 自绘输入框没有注册 EditBox，原版不会替我们打开 SDL 文本输入；
+                // 只挂 IME 上下文还不够，必须显式 start，否则收不到任何字符。
+                if (customText && !editBoxFocused) {
+                    mc.textInputManager().startTextInput(screen);
+                }
             }
             if (focused != textWasFocused) {
                 textWasFocused = focused;
