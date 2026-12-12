@@ -9,9 +9,6 @@
   --bg:#12140f;
   --ink:#f2f3e8;
   --muted:#8e9884;
-  --green:#6fbf3f;
-  --green-deep:#4a8b26;
-  --line:#070906;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -55,61 +52,50 @@ body:before{
   text-shadow:2px 2px 0 #050704;
 }
 .search{
-  width:min(650px,88vw);
+  width:min(660px,88vw);
   display:flex;
   align-items:center;
-  gap:8px;
   margin-top:38px;
-  padding:6px;
-  background:linear-gradient(180deg,#353a2f,#22261d);
-  border:3px solid var(--line);
-  border-radius:0;
-  box-shadow:
-    inset 2px 2px 0 #5b6250,
-    inset -2px -2px 0 #10130d,
-    0 10px 24px rgba(0,0,0,.38);
-  transition:border-color .12s steps(2),box-shadow .12s steps(2);
+  border:6px solid transparent;
+  border-image:url("start-button.png") 3 fill / 6px stretch;
+  image-rendering:pixelated;
+  filter:drop-shadow(0 8px 15px rgba(0,0,0,.40));
 }
 .search:focus-within{
-  border-color:#5b9b30;
-  box-shadow:
-    inset 2px 2px 0 #69705f,
-    inset -2px -2px 0 #10130d,
-    0 0 0 3px rgba(107,183,58,.16),
-    0 10px 24px rgba(0,0,0,.42);
+  border-image-source:url("start-button-active.png");
 }
 input{
   flex:1;min-width:0;
-  height:50px;
-  padding:0 16px;
-  border:3px solid #0a0c07;
-  border-radius:0;
+  height:48px;
+  padding:0 10px 0 16px;
+  border:0;
   outline:0;
-  background:#f3f3e8;
-  color:#171a13;
-  font:700 17px/44px "Microsoft YaHei UI","Microsoft YaHei",Consolas,monospace;
-  box-shadow:inset 3px 3px 0 #c3c5b6,inset -2px -2px 0 #fff;
+  background:transparent;
+  color:#f4f4f4;
+  font:700 17px/46px "Microsoft YaHei UI","Microsoft YaHei",Consolas,monospace;
+  text-shadow:2px 2px 0 #373737;
 }
-input::placeholder{color:#858d7e;font-weight:700}
+input::placeholder{
+  color:#d3d3d3;
+  font-weight:700;
+  text-shadow:1px 1px 0 #373737;
+}
+input::-webkit-search-cancel-button{display:none}
 button{
   flex:0 0 auto;
-  width:54px;height:56px;
-  border:3px solid #10180b;
-  border-radius:0;
+  width:48px;height:48px;
+  border:0;
+  padding:0;
   cursor:pointer;
-  background:linear-gradient(180deg,#8fdc4c 0 30%,#5da32d 30% 44%,#83552a 44% 100%);
-  box-shadow:
-    inset 2px 2px 0 rgba(255,255,255,.38),
-    inset -3px -3px 0 rgba(0,0,0,.42),
-    0 4px 0 #080c06;
+  background:transparent;
+  color:#fff;
   display:grid;place-items:center;
-  transition:filter .12s steps(2),transform .12s steps(2);
 }
-button:hover{filter:brightness(1.12)}
-button:active{transform:translate(1px,2px);box-shadow:inset 2px 2px 0 rgba(255,255,255,.30),inset -3px -3px 0 rgba(0,0,0,.48),0 1px 0 #080c06}
-button svg{filter:drop-shadow(2px 2px 0 #17300e)}
+button:hover svg{filter:drop-shadow(2px 2px 0 #373737) brightness(1.22)}
+button:active svg{transform:translate(1px,2px)}
+button svg{filter:drop-shadow(2px 2px 0 #373737);transition:filter .10s steps(2),transform .10s steps(2)}
 .hint{
-  margin-top:15px;
+  margin-top:16px;
   color:#7d8875;
   font:700 11px/1 Consolas,"Microsoft YaHei UI","Microsoft YaHei",monospace;
   letter-spacing:.10em;
@@ -127,8 +113,8 @@ button svg{filter:drop-shadow(2px 2px 0 #17300e)}
   .logo{width:82vw}
   .tagline{font-size:10px;letter-spacing:.20em}
   .search{margin-top:30px}
-  input{height:46px;font-size:15px;line-height:40px}
-  button{height:52px;width:50px}
+  input{height:44px;font-size:15px;line-height:42px}
+  button{width:44px;height:44px}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important}

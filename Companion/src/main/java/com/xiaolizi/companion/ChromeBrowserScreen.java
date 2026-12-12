@@ -36,6 +36,8 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
     private static final String HOME_ALIAS = "xiaolizi://home";
     private static final String START_RESOURCE = "/assets/xiaolizicompanion/browser/start.html";
     private static final String START_LOGO_RESOURCE = "/assets/xiaolizicompanion/browser/start-logo.svg";
+    private static final String START_BUTTON_RESOURCE = "/assets/xiaolizicompanion/browser/start-button.png";
+    private static final String START_BUTTON_ACTIVE_RESOURCE = "/assets/xiaolizicompanion/browser/start-button-active.png";
 
     private final Screen parent;
     private boolean guideActive = true;
@@ -123,6 +125,14 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
             Path logo = base.resolve("start-logo.svg");
             try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(START_LOGO_RESOURCE)) {
                 if (in != null) Files.copy(in, logo, StandardCopyOption.REPLACE_EXISTING);
+            }
+            Path button = base.resolve("start-button.png");
+            try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(START_BUTTON_RESOURCE)) {
+                if (in != null) Files.copy(in, button, StandardCopyOption.REPLACE_EXISTING);
+            }
+            Path buttonActive = base.resolve("start-button-active.png");
+            try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(START_BUTTON_ACTIVE_RESOURCE)) {
+                if (in != null) Files.copy(in, buttonActive, StandardCopyOption.REPLACE_EXISTING);
             }
             if (Files.exists(html)) return html.toUri().toString();
         } catch (Throwable ignored) {
