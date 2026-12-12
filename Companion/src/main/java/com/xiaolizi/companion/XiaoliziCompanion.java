@@ -816,6 +816,16 @@ public final class XiaoliziCompanion {
     }
 
     /**
+     * 当前界面是否正在收文字。自绘输入框不会注册成子控件，所以不能只看 Screen.getFocused()。
+     */
+    private boolean textInputActive(net.minecraft.client.gui.screens.Screen sc) {
+        if (sc == null) return false;
+        return sc instanceof net.minecraft.client.gui.screens.ChatScreen
+                || sc.getFocused() instanceof net.minecraft.client.gui.components.EditBox
+                || (sc instanceof ImeGate.TextInputOwner owner && owner.wantsTextInput());
+    }
+
+    /**
      * 界面上的快捷键：原版 KeyMapping 只在"没有界面"时计数，标题屏按 F7/F8/F10 收不到，
      * 所以这里单独在按键事件里兜一层，标题屏、暂停菜单里都能直接唤出对应界面。
      */
@@ -843,16 +853,14 @@ public final class XiaoliziCompanion {
                 return;
             }
             // 空格暂停/继续音乐：输入框、聊天栏里让位给打字
-            boolean typing = sc instanceof net.minecraft.client.gui.screens.ChatScreen
-                    || sc.getFocused() instanceof net.minecraft.client.gui.components.EditBox
-                    || (sc instanceof ImeGate.TextInputOwner owner && owner.wantsTextInput());
+            boolean typing = textInputActive(sc);
             if (key == InputConstants.KEY_SPACE && !typing
                     && MusicPlayer.enabled() && MusicPlayer.count() > 0) {
                 event.setCanceled(true);
                 MusicPlayer.toggle();
                 return;
             }
-            if ((sc instanceof net.minecraft.client.gui.screens.TitleScreen || sc instanceof GlassScreen)
+            if (!typing && (sc instanceof net.minecraft.client.gui.screens.TitleScreen || sc instanceof GlassScreen)
                     && MusicKeys.handle(key)) {
                 event.setCanceled(true);
                 return;
