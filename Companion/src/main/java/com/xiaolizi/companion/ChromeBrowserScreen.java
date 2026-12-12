@@ -59,6 +59,7 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
     private long noticeAt;
     private boolean opened;
     private boolean initialised;
+    private long spaceKeyAt;
 
     private Identifier textureId;
     private DynamicTexture texture;
@@ -570,6 +571,8 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
     @Override
     public boolean charTyped(CharacterEvent event) {
         String c = event.codepoint() == 0 ? "" : String.valueOf((char) event.codepoint());
+        // 空格已经由 keyPressed 直接写入了，避免同一次按键被 charTyped 再加一遍。
+        if (c.equals(" ") && consumeRecentSpace()) return true;
         if (editingAddress) {
             if (addressAll) {
                 addressEdit = "";
@@ -590,9 +593,20 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
         return super.charTyped(event);
     }
 
+    private boolean consumeRecentSpace() {
+        if (System.currentTimeMillis() - spaceKeyAt < 150L) {
+            spaceKeyAt = 0L;
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
+        boolean composing = ImeCandidates.isComposing(ImeFix.hwnd(Minecraft.getInstance().getWindow()));
+        // 正在拼音选词时，空格/回车归输入法，别当成网页空格或地址栏跳转。
+        if (composing && (key == 32 || key == 257 || key == 335)) return true;
         if (key == 76 && CdpBrowser.error() != null && !CdpBrowser.error().isEmpty()) {
             LiteBrowserScreen.open(parent, address);
             return true;
@@ -613,6 +627,15 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
         if (editingAddress) {
             if (key == 65 && (event.modifiers() & 2) != 0) {
                 addressAll = true;
+                return true;
+            }
+            if (key == 32) {
+                spaceKeyAt = System.currentTimeMillis();
+                if (addressAll) {
+                    addressEdit = "";
+                    addressAll = false;
+                }
+                addressEdit += " ";
                 return true;
             }
             if (key == 259) {
@@ -642,11 +665,17 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
             return true;
         }
         if (editingSearch) {
+            if (key == 32) {
+                spaceKeyAt = System.currentTimeMillis();
+                search += " ";
+                guideScroll = 0;
+                return true;
+            }
             if (key == 259 && !search.isEmpty()) {
                 search = search.substring(0, search.length() - 1);
                 return true;
             }
-            if (key == 257) {
+            if (key == 257 || key == 335) {
                 editingSearch = false;
                 return true;
             }
@@ -661,7 +690,11 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
         }
         if (tab != null) {
             switch (key) {
-                case 257, 335 -> tab.key(13, "Enter", "Enter");
+                case 32 -> {
+                    spaceKeyAt = System.currentTimeMillis();
+                    tab.key(32, " ", "Space", " ");
+                }
+                case 257, 335 -> tab.key(13, "Enter", "Enter", "\r");
                 case 259 -> tab.key(8, "Backspace", "Backspace");
                 case 261 -> tab.key(46, "Delete", "Delete");
                 case 258 -> tab.key(9, "Tab", "Tab");

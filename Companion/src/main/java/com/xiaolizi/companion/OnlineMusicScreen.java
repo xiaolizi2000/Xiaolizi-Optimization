@@ -41,6 +41,7 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
     private String playingId = "";
     private String pendingId = "";
     private long playSeq;
+    private long spaceKeyAt;
     private final ScrollBar bar = new ScrollBar();
 
     /** 自检用：debug.screen=online:关键词 打开后自动搜一次。 */
@@ -487,7 +488,14 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
             onClose();
             return true;
         }
-        if (event.key() == 257) {
+        boolean composing = ImeCandidates.isComposing(ImeFix.hwnd(Minecraft.getInstance().getWindow()));
+        if (event.key() == 32 && box != null && box.isFocused() && !composing) {
+            // SDL 文本输入会把空格交给输入法当候选选择键；没在拼写时自己补进去。
+            box.insertText(" ");
+            spaceKeyAt = System.currentTimeMillis();
+            return true;
+        }
+        if ((event.key() == 257 || event.key() == 335) && !composing) {
             submit();
             return true;
         }
@@ -499,6 +507,11 @@ public final class OnlineMusicScreen extends GlassScreen implements ImeGate.Text
 
     @Override
     public boolean charTyped(CharacterEvent event) {
+        // keyPressed 已经插过一次空格，别让同一次按键再补一个。
+        if (event.codepoint() == 32 && System.currentTimeMillis() - spaceKeyAt < 150L) {
+            spaceKeyAt = 0L;
+            return true;
+        }
         return box != null && box.isFocused() && box.charTyped(event);
     }
 

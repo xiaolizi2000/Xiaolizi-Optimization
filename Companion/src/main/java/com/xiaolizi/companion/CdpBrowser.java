@@ -461,12 +461,24 @@ public final class CdpBrowser {
         }
 
         public void key(int vk, String key, String code) {
+            key(vk, key, code, null);
+        }
+
+        /**
+         * 带文本的按键。Chromium 的 rawKeyDown 不会生成字符，空格和回车必须用 keyDown + text，
+         * 否则网页里的输入框收不到空格，表单也不会被回车提交。
+         */
+        public void key(int vk, String key, String code, String text) {
             JsonObject p = new JsonObject();
-            p.addProperty("type", "rawKeyDown");
+            p.addProperty("type", text == null || text.isEmpty() ? "rawKeyDown" : "keyDown");
             p.addProperty("windowsVirtualKeyCode", vk);
             p.addProperty("nativeVirtualKeyCode", vk);
             p.addProperty("key", key);
             p.addProperty("code", code);
+            if (text != null && !text.isEmpty()) {
+                p.addProperty("text", text);
+                p.addProperty("unmodifiedText", text);
+            }
             client.send("Input.dispatchKeyEvent", p, null);
             JsonObject up = p.deepCopy();
             up.addProperty("type", "keyUp");

@@ -35,6 +35,7 @@ public final class LiteBrowserScreen extends Screen implements ImeGate.TextInput
     private boolean editing;
     private boolean addressAll;
     private boolean loading;
+    private long spaceKeyAt;
     private String title = "轻量网页视图";
     private String error = "";
     private String raw = "";
@@ -219,6 +220,10 @@ public final class LiteBrowserScreen extends Screen implements ImeGate.TextInput
     @Override
     public boolean charTyped(CharacterEvent event) {
         if (editing) {
+            if (event.codepoint() == 32 && System.currentTimeMillis() - spaceKeyAt < 150L) {
+                spaceKeyAt = 0L;
+                return true;
+            }
             if (addressAll) {
                 address = "";
                 addressAll = false;
@@ -231,6 +236,8 @@ public final class LiteBrowserScreen extends Screen implements ImeGate.TextInput
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        boolean composing = ImeCandidates.isComposing(ImeFix.hwnd(Minecraft.getInstance().getWindow()));
+        if (composing && (event.key() == 32 || event.key() == 257 || event.key() == 335)) return true;
         if (event.key() == 256) {
             if (editing) {
                 editing = false;
@@ -240,6 +247,12 @@ public final class LiteBrowserScreen extends Screen implements ImeGate.TextInput
             return true;
         }
         if (editing) {
+            if (event.key() == 32) {
+                spaceKeyAt = System.currentTimeMillis();
+                if (addressAll) { address = ""; addressAll = false; }
+                address += " ";
+                return true;
+            }
             if (event.key() == 259) {
                 addressAll = false;
                 if (!address.isEmpty()) address = address.substring(0, address.length() - 1);

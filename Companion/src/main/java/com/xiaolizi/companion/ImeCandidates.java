@@ -38,6 +38,8 @@ final class ImeCandidates {
     private static final int NI_COMPOSITIONSTR = 0x0015;
     private static final int CPS_CANCEL = 0x0004;
     private static final int SCS_SETSTR = 0x0001;
+    /** ImmGetCompositionStringW 的 GCS_COMPSTR：读取当前拼音串。 */
+    private static final int GCS_COMPSTR = 0x0008;
     private static final int MAX_SHOWN = 9;
     private static final int ROW_H = 18;
 
@@ -49,6 +51,7 @@ final class ImeCandidates {
     private static final MethodHandle GET_LIST;
     private static final MethodHandle NOTIFY;
     private static final MethodHandle SET_COMPOSITION;
+    private static final MethodHandle GET_COMPOSITION;
 
     private static final boolean AVAILABLE;
 
@@ -59,6 +62,7 @@ final class ImeCandidates {
         MethodHandle getList = null;
         MethodHandle notify = null;
         MethodHandle setComposition = null;
+        MethodHandle getComposition = null;
         SymbolLookup lookup = null;
         boolean ok = false;
         try {
@@ -88,6 +92,11 @@ final class ImeCandidates {
                             ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
                             ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
                             ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
+            getComposition = LINKER.downcallHandle(
+                    lookup.find("ImmGetCompositionStringW").orElseThrow(),
+                    FunctionDescriptor.of(ValueLayout.JAVA_INT,
+                            ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
+                            ValueLayout.ADDRESS, ValueLayout.JAVA_INT));
             ok = true;
         } catch (Throwable t) {
             LOG.warn("[xl-ime] imm32 不可用，候选面板关闭: {}", t.toString());
@@ -99,6 +108,7 @@ final class ImeCandidates {
         GET_LIST = getList;
         NOTIFY = notify;
         SET_COMPOSITION = setComposition;
+        GET_COMPOSITION = getComposition;
         AVAILABLE = ok;
     }
 
@@ -176,6 +186,24 @@ final class ImeCandidates {
 
     static boolean hasCandidates() {
         return !ITEMS.isEmpty();
+    }
+
+    /**
+     * 当前窗口的输入法是否正在拼写。正在拼写时空格/回车要交给输入法选词，
+     * 不能被页面或搜索框当成普通空格、提交键吃掉。
+     */
+    static boolean isComposing(long hwnd) {
+        if (!AVAILABLE || hwnd == 0L) return false;
+        try {
+            long ctx = contextFor(hwnd);
+            if (ctx == 0L) return false;
+            int length = (int) GET_COMPOSITION.invokeExact(
+                    MemorySegment.ofAddress(ctx), GCS_COMPSTR,
+                    MemorySegment.ofAddress(0L), 0);
+            return length > 0;
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     static void clear() {
