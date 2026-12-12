@@ -35,7 +35,7 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
     private static final int TAB_W = 132;
     private static final String HOME_ALIAS = "xiaolizi://home";
     private static final String START_RESOURCE = "/assets/xiaolizicompanion/browser/start.html";
-    private static final String START_BG_RESOURCE = "/assets/xiaolizicompanion/browser/start-bg.jpg";
+    private static final String START_LOGO_RESOURCE = "/assets/xiaolizicompanion/browser/start-logo.svg";
 
     private final Screen parent;
     private boolean guideActive = true;
@@ -120,9 +120,9 @@ public final class ChromeBrowserScreen extends Screen implements ImeGate.TextInp
             try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(START_RESOURCE)) {
                 if (in != null) Files.copy(in, html, StandardCopyOption.REPLACE_EXISTING);
             }
-            Path bg = base.resolve("start-bg.jpg");
-            try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(START_BG_RESOURCE)) {
-                if (in != null) Files.copy(in, bg, StandardCopyOption.REPLACE_EXISTING);
+            Path logo = base.resolve("start-logo.svg");
+            try (InputStream in = ChromeBrowserScreen.class.getResourceAsStream(START_LOGO_RESOURCE)) {
+                if (in != null) Files.copy(in, logo, StandardCopyOption.REPLACE_EXISTING);
             }
             if (Files.exists(html)) return html.toUri().toString();
         } catch (Throwable ignored) {
